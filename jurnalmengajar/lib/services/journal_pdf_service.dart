@@ -184,7 +184,7 @@ class JournalPdfService {
 
             pw.SizedBox(height: 24),
 
-            // Signature Block Section
+            // Signature Block Section + QR Validation
             _buildSignatureBlock(
               teacher: teacher,
               teacherNip: teacherNip,
@@ -196,6 +196,8 @@ class JournalPdfService {
                   ? supervisorNip
                   : (school?.supervisorNip ?? school?.headmasterNip),
               printDateStr: printDateStr,
+              qrPayload:
+                  'JURNAL-MENGAJAR|${school?.npsn ?? schoolName}|${teacher.name}|$periodStr|Total:$totalJournals|Verified:$verifiedCount|Dicetak:$printDateStr',
               ttfBold: ttfBold,
               ttfRegular: ttfRegular,
             ),
@@ -636,13 +638,18 @@ class JournalPdfService {
         noteStr = cleanNote.isNotEmpty ? cleanNote : '-';
       }
 
+      final tp = j.learningObjective?.trim();
+      final materialDisplay = (tp != null && tp.isNotEmpty)
+          ? 'TP/CP: $tp\n${j.material}'
+          : j.material;
+
       return [
         '$idx',
         dateStr,
         hourText,
         className,
         subjectName,
-        j.material,
+        materialDisplay,
         attendanceStr,
         noteStr,
         statusText,
@@ -701,12 +708,14 @@ class JournalPdfService {
     String? supervisorName,
     String? supervisorNip,
     required String printDateStr,
+    String? qrPayload,
     required pw.Font ttfBold,
     required pw.Font ttfRegular,
   }) {
     return pw.Container(
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: pw.CrossAxisAlignment.end,
         children: [
           // Left Side: Supervisor / Headmaster
           pw.Column(
@@ -743,6 +752,45 @@ class JournalPdfService {
               ),
             ],
           ),
+
+          // Center: QR Document Validation
+          if (qrPayload != null && qrPayload.isNotEmpty)
+            pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
+              children: [
+                pw.Container(
+                  padding: const pw.EdgeInsets.all(4),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.grey400, width: 0.6),
+                    borderRadius: pw.BorderRadius.circular(4),
+                  ),
+                  child: pw.BarcodeWidget(
+                    barcode: pw.Barcode.qrCode(),
+                    data: qrPayload,
+                    width: 48,
+                    height: 48,
+                    drawText: false,
+                  ),
+                ),
+                pw.SizedBox(height: 4),
+                pw.Text(
+                  'QR Validasi Dokumen',
+                  style: pw.TextStyle(
+                    font: ttfBold,
+                    fontSize: 7.5,
+                    color: PdfColors.grey700,
+                  ),
+                ),
+                pw.Text(
+                  'Terverifikasi Sistem',
+                  style: pw.TextStyle(
+                    font: ttfRegular,
+                    fontSize: 6.5,
+                    color: PdfColors.grey600,
+                  ),
+                ),
+              ],
+            ),
 
           // Right Side: Teacher
           pw.Column(
@@ -1029,6 +1077,308 @@ class JournalPdfService {
             ),
           ];
         },
+      ),
+    );
+
+    return pdf.save();
+  }
+
+  /// Generates a mass-export PDF recap for Admin across all teachers/classes.
+  static Future<Uint8List> generateAdminRecapPdf({
+    required List<JournalModel> journals,
+    required List<TeacherModel> teachers,
+    required List<ClassModel> classes,
+    required List<SubjectModel> subjects,
+    SchoolModel? school,
+    String schoolName = 'Jurnal Mengajar',
+    String filterLabel = 'Semua Jurnal',
+    @visibleForTesting
+    Future<pw.ImageProvider?> Function(String url)? logoImageLoader,
+    @visibleForTesting pw.Font? regularFontOverride,
+    @visibleForTesting pw.Font? boldFontOverride,
+    @visibleForTesting bool compress = true,
+  }) async {
+    final pdf = pw.Document(compress: compress);
+    final logoImage = await _loadSchoolLogo(school, logoImageLoader);
+
+    final dateFormat = DateFormat('dd-MM-yyyy');
+    final fullDateFormat = DateFormat('d MMMM yyyy', 'id_ID');
+    final printDateStr = fullDateFormat.format(
+      AppHelper.nowInTimezone(school?.timezone),
+    );
+
+    final sorted = [...journals]..sort((a, b) => b.date.compareTo(a.date));
+    final periodStr = sorted.isEmpty
+        ? '-'
+        : '${dateFormat.format(sorted.last.date)} - ${dateFormat.format(sorted.first.date)}';
+
+    final teacherMap = {for (final t in teachers) t.id: t.name};
+    final classMap = {for (final c in classes) c.id: c.name};
+    final subjectMap = {for (final s in subjects) s.id: s.name};
+
+    final totalJournals = sorted.length;
+    final verifiedCount = sorted
+        .where((j) => j.status == 'verified' || j.status == 'approved')
+        .length;
+    final pendingCount = sorted.where((j) => j.status == 'pending').length;
+    final rejectedCount = sorted.where((j) => j.status == 'rejected').length;
+
+    final ttfRegular =
+        regularFontOverride ?? await PdfGoogleFonts.interRegular();
+    final ttfBold = boldFontOverride ?? await PdfGoogleFonts.interBold();
+    final theme = pw.ThemeData.withFont(base: ttfRegular, bold: ttfBold);
+
+    final headers = [
+      'No',
+      'Tanggal',
+      'Jam',
+      'Guru',
+      'Kelas',
+      'Mapel',
+      'TP & Materi',
+      'S/I/A',
+      'Status',
+    ];
+
+    final rows = sorted.asMap().entries.map((entry) {
+      final idx = entry.key + 1;
+      final j = entry.value;
+      final tp = j.learningObjective?.trim();
+      final matDisplay = (tp != null && tp.isNotEmpty)
+          ? 'TP: $tp\n${j.material}'
+          : j.material;
+      final statusText = AppHelper.getStatusLabel(j.status);
+
+      return [
+        '$idx',
+        dateFormat.format(j.date),
+        'Ke-${j.teachingHour}',
+        teacherMap[j.teacherId] ?? '-',
+        classMap[j.classId] ?? '-',
+        subjectMap[j.subjectId] ?? '-',
+        matDisplay,
+        '${j.sickCount}/${j.permissionCount}/${j.alphaCount}',
+        statusText,
+      ];
+    }).toList();
+
+    final qrPayload =
+        'REKAP-ADMIN|${school?.npsn ?? schoolName}|$filterLabel|$periodStr|Total:$totalJournals|Verified:$verifiedCount|Dicetak:$printDateStr';
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4.landscape,
+        orientation: pw.PageOrientation.landscape,
+        margin: const pw.EdgeInsets.all(28),
+        theme: theme,
+        header: (pw.Context context) => _buildHeader(
+          school: school,
+          schoolName: schoolName,
+          periodStr: periodStr,
+          ttfBold: ttfBold,
+          ttfRegular: ttfRegular,
+          pageNumber: context.pageNumber,
+          totalPages: context.pagesCount,
+          logoImage: logoImage,
+        ),
+        footer: (pw.Context context) =>
+            _buildFooter(context: context, ttfRegular: ttfRegular),
+        build: (pw.Context context) => [
+          pw.SizedBox(height: 8),
+          pw.Center(
+            child: pw.Text(
+              'REKAPITULASI JURNAL MENGAJAR GURU',
+              style: pw.TextStyle(
+                font: ttfBold,
+                fontSize: 13,
+                color: PdfColors.indigo900,
+              ),
+            ),
+          ),
+          pw.Center(
+            child: pw.Text(
+              'Filter: $filterLabel  |  Periode: $periodStr',
+              style: pw.TextStyle(
+                font: ttfRegular,
+                fontSize: 8.5,
+                color: PdfColors.grey700,
+              ),
+            ),
+          ),
+          pw.SizedBox(height: 10),
+          pw.Row(
+            children: [
+              _buildStatCard(
+                'Total Jurnal',
+                '$totalJournals',
+                PdfColors.indigo800,
+                ttfBold,
+                ttfRegular,
+              ),
+              pw.SizedBox(width: 8),
+              _buildStatCard(
+                'Terverifikasi',
+                '$verifiedCount',
+                PdfColors.green800,
+                ttfBold,
+                ttfRegular,
+              ),
+              pw.SizedBox(width: 8),
+              _buildStatCard(
+                'Pending',
+                '$pendingCount',
+                PdfColors.orange800,
+                ttfBold,
+                ttfRegular,
+              ),
+              pw.SizedBox(width: 8),
+              _buildStatCard(
+                'Ditolak',
+                '$rejectedCount',
+                PdfColors.red800,
+                ttfBold,
+                ttfRegular,
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 12),
+          pw.TableHelper.fromTextArray(
+            headers: headers,
+            data: rows,
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            headerStyle: pw.TextStyle(
+              font: ttfBold,
+              fontSize: 8,
+              color: PdfColors.white,
+            ),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.indigo800),
+            cellStyle: pw.TextStyle(
+              font: ttfRegular,
+              fontSize: 7.5,
+              color: PdfColors.grey900,
+            ),
+            cellPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 4,
+            ),
+            headerPadding: const pw.EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: 5,
+            ),
+            cellAlignments: {
+              0: pw.Alignment.center,
+              1: pw.Alignment.center,
+              2: pw.Alignment.center,
+              3: pw.Alignment.centerLeft,
+              4: pw.Alignment.centerLeft,
+              5: pw.Alignment.centerLeft,
+              6: pw.Alignment.centerLeft,
+              7: pw.Alignment.center,
+              8: pw.Alignment.center,
+            },
+            columnWidths: {
+              0: const pw.FixedColumnWidth(22),
+              1: const pw.FixedColumnWidth(58),
+              2: const pw.FixedColumnWidth(36),
+              3: const pw.FixedColumnWidth(90),
+              4: const pw.FixedColumnWidth(52),
+              5: const pw.FixedColumnWidth(75),
+              6: const pw.FlexColumnWidth(3),
+              7: const pw.FixedColumnWidth(42),
+              8: const pw.FixedColumnWidth(56),
+            },
+          ),
+          pw.SizedBox(height: 22),
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  pw.Text(
+                    'Mengetahui,',
+                    style: pw.TextStyle(font: ttfRegular, fontSize: 9),
+                  ),
+                  pw.Text(
+                    'Kepala Sekolah',
+                    style: pw.TextStyle(font: ttfRegular, fontSize: 9.5),
+                  ),
+                  pw.SizedBox(height: 45),
+                  pw.Text(
+                    (school?.headmasterName?.isNotEmpty == true)
+                        ? school!.headmasterName!
+                        : '( ........................................ )',
+                    style: pw.TextStyle(font: ttfBold, fontSize: 9.5),
+                  ),
+                  pw.Text(
+                    (school?.headmasterNip?.isNotEmpty == true)
+                        ? 'NIP. ${school!.headmasterNip}'
+                        : 'NIP. ................................',
+                    style: pw.TextStyle(font: ttfRegular, fontSize: 8.5),
+                  ),
+                ],
+              ),
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  pw.Container(
+                    padding: const pw.EdgeInsets.all(4),
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(
+                        color: PdfColors.grey400,
+                        width: 0.6,
+                      ),
+                      borderRadius: pw.BorderRadius.circular(4),
+                    ),
+                    child: pw.BarcodeWidget(
+                      barcode: pw.Barcode.qrCode(),
+                      data: qrPayload,
+                      width: 48,
+                      height: 48,
+                      drawText: false,
+                    ),
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Text(
+                    'QR Validasi Dokumen',
+                    style: pw.TextStyle(
+                      font: ttfBold,
+                      fontSize: 7.5,
+                      color: PdfColors.grey700,
+                    ),
+                  ),
+                ],
+              ),
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
+                children: [
+                  pw.Text(
+                    'Dicetak pada: $printDateStr',
+                    style: pw.TextStyle(font: ttfRegular, fontSize: 9),
+                  ),
+                  pw.Text(
+                    'Waka Kurikulum / Admin',
+                    style: pw.TextStyle(font: ttfRegular, fontSize: 9.5),
+                  ),
+                  pw.SizedBox(height: 45),
+                  pw.Text(
+                    (school?.supervisorName?.isNotEmpty == true)
+                        ? school!.supervisorName!
+                        : '( ........................................ )',
+                    style: pw.TextStyle(font: ttfBold, fontSize: 9.5),
+                  ),
+                  pw.Text(
+                    (school?.supervisorNip?.isNotEmpty == true)
+                        ? 'NIP. ${school!.supervisorNip}'
+                        : 'NIP. ................................',
+                    style: pw.TextStyle(font: ttfRegular, fontSize: 8.5),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
       ),
     );
 

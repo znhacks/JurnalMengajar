@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../providers/master_data_provider.dart';
 import '../../providers/schedule_provider.dart';
@@ -41,6 +42,7 @@ class FormJurnalScreen extends StatefulWidget {
 
 class _FormJurnalScreenState extends State<FormJurnalScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _learningObjectiveController = TextEditingController();
   final _materialController = TextEditingController();
   final _noteController = TextEditingController();
   final _sickNamesController = TextEditingController();
@@ -74,6 +76,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
         ? widget.scheduleId
         : null;
 
+    _learningObjectiveController.addListener(_autoSaveDraft);
     _materialController.addListener(_autoSaveDraft);
     _noteController.addListener(_autoSaveDraft);
     _sickNamesController.addListener(_autoSaveDraft);
@@ -225,6 +228,8 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
             _existingJournal = journalData;
             _isEditing = true;
             _teacherAttendanceStatus = journalData.teacherAttendanceStatus;
+            _learningObjectiveController.text =
+                journalData.learningObjective ?? '';
             _materialController.text = journalData.material;
 
             // Parse structured note if it exists
@@ -330,6 +335,8 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
             setState(() {
               _teacherAttendanceStatus =
                   draft['teacherAttendanceStatus']?.toString() ?? 'hadir';
+              _learningObjectiveController.text =
+                  draft['learningObjective']?.toString() ?? '';
               _materialController.text = draft['material']?.toString() ?? '';
               _noteController.text = draft['note']?.toString() ?? '';
               _sickNamesController.text = draft['sickNames']?.toString() ?? '';
@@ -369,6 +376,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
 
     CacheService().save('draft_journal_$activeId', {
       'teacherAttendanceStatus': _teacherAttendanceStatus,
+      'learningObjective': _learningObjectiveController.text,
       'material': _materialController.text,
       'note': _noteController.text,
       'sickNames': _sickNamesController.text,
@@ -383,11 +391,13 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
 
   @override
   void dispose() {
+    _learningObjectiveController.removeListener(_autoSaveDraft);
     _materialController.removeListener(_autoSaveDraft);
     _noteController.removeListener(_autoSaveDraft);
     _sickNamesController.removeListener(_autoSaveDraft);
     _permissionNamesController.removeListener(_autoSaveDraft);
     _alphaNamesController.removeListener(_autoSaveDraft);
+    _learningObjectiveController.dispose();
     _materialController.dispose();
     _noteController.dispose();
     _sickNamesController.dispose();
@@ -974,6 +984,10 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
             classId: schedule.classId,
             subjectId: schedule.subjectId,
             teacherId: schedule.teacherId,
+            learningObjective:
+                _learningObjectiveController.text.trim().isNotEmpty
+                ? _learningObjectiveController.text.trim()
+                : null,
             material: _materialController.text.trim(),
             sickCount: _sickCount,
             permissionCount: _permissionCount,
@@ -1110,6 +1124,10 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
             classId: schedule.classId,
             subjectId: schedule.subjectId,
             teacherId: schedule.teacherId,
+            learningObjective:
+                _learningObjectiveController.text.trim().isNotEmpty
+                ? _learningObjectiveController.text.trim()
+                : null,
             material: _materialController.text.trim(),
             sickCount: _sickCount,
             permissionCount: _permissionCount,
@@ -1447,8 +1465,10 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
     final authProv = Provider.of<AuthProvider>(context, listen: false);
     final schoolTz = authProv.activeSchool?.timezone ?? 'WIB';
     final userTz = authProv.currentUser?.timezone;
-    final isDifferentTz = userTz != null &&
-        AppHelper.getTimezoneOffsetHours(userTz) != AppHelper.getTimezoneOffsetHours(schoolTz);
+    final isDifferentTz =
+        userTz != null &&
+        AppHelper.getTimezoneOffsetHours(userTz) !=
+            AppHelper.getTimezoneOffsetHours(schoolTz);
     final schoolTzLabel = AppHelper.getTimezoneShortLabel(schoolTz);
     final jamTimeRange = AppHelper.formatScheduleTimeRange(
       hrStart: hrStart,
@@ -1802,14 +1822,83 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
 
                 // Normal Teaching Inputs (Only when hadir)
                 if (_teacherAttendanceStatus == 'hadir') ...[
-                  // Materi Pembelajaran (Required)
+                  // Tujuan Pembelajaran (TP / CP / KD) - Opsional
                   Text(
-                    'Materi Pembelajaran *',
+                    'Tujuan Pembelajaran',
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
+                  ),
+                  SizedBox(height: 8.h),
+                  TextFormField(
+                    controller: _learningObjectiveController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      hintText:
+                          'Opsional: Mis. Siswa mampu menganalisis konsep...',
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+
+                  // Materi Pembelajaran (Required) + Salin dari pertemuan lain
+                  Builder(
+                    builder: (context) {
+                      final isDark =
+                          Theme.of(context).brightness == Brightness.dark;
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Materi Pembelajaran',
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _showCopyMaterialSheet(
+                              context,
+                              schedule?.subjectId ?? '',
+                              schedule?.id ?? '',
+                            ),
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 10.w,
+                                vertical: 4.h,
+                              ),
+                              minimumSize: Size.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              foregroundColor: isDark
+                                  ? const Color(0xFF60A5FA)
+                                  : const Color(0xFF2563EB),
+                              backgroundColor: isDark
+                                  ? const Color(0xFF1E293B)
+                                  : const Color(0xFFEFF6FF),
+                              side: BorderSide(
+                                color: isDark
+                                    ? const Color(0xFF334155)
+                                    : const Color(0xFFDBEAFE),
+                                width: 1,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
+                            ),
+                            icon: Icon(Icons.content_copy_rounded, size: 14.sp),
+                            label: Text(
+                              'Salin Materi',
+                              style: TextStyle(
+                                fontSize: 11.5.sp,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   SizedBox(height: 8.h),
                   TextFormField(
@@ -2430,6 +2519,250 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  void _showCopyMaterialSheet(
+    BuildContext context,
+    String currentSubjectId,
+    String currentScheduleId,
+  ) {
+    final journalProvider = context.read<JournalProvider>();
+    final masterProvider = context.read<MasterDataProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Prioritize same subject first, deduplicate by (subjectId, learningObjective, material)
+    final seenKeys = <String>{};
+    final candidates = <JournalModel>[];
+
+    final sorted = [...journalProvider.teacherJournals]
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    for (final pass in [0, 1]) {
+      for (final j in sorted) {
+        if (j.scheduleId == currentScheduleId) continue;
+        final mat = j.material.trim();
+        if (mat.isEmpty) continue;
+        if (pass == 0 && j.subjectId != currentSubjectId) continue;
+        if (pass == 1 && j.subjectId == currentSubjectId) continue;
+
+        final tp = j.learningObjective?.trim() ?? '';
+        final dedupKey = '${j.subjectId}|$tp|$mat';
+        if (seenKeys.add(dedupKey)) {
+          candidates.add(j);
+          if (candidates.length >= 15) break;
+        }
+      }
+      if (candidates.length >= 15) break;
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Container(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+          ),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF0F172A) : Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 10.h),
+                  child: Container(
+                    width: 38.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 20.w,
+                    vertical: 6.h,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.content_copy_rounded,
+                        color: Color(0xFF2563EB),
+                        size: 20,
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Text(
+                          'Salin Materi Pertemuan Lain',
+                          style: GoogleFonts.hankenGrotesk(
+                            fontSize: 15.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                if (candidates.isEmpty)
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 28.h,
+                      horizontal: 20.w,
+                    ),
+                    child: Text(
+                      'Belum ada riwayat materi jurnal yang dapat disalin.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.hankenGrotesk(
+                        fontSize: 13.sp,
+                        color: const Color(0xFF64748B),
+                      ),
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.all(16.w),
+                      itemCount: candidates.length,
+                      separatorBuilder: (_, _) => SizedBox(height: 8.h),
+                      itemBuilder: (_, index) {
+                        final j = candidates[index];
+                        final cls = masterProvider.classes.firstWhere(
+                          (c) => c.id == j.classId,
+                          orElse: () => ClassModel(
+                            id: '',
+                            name: 'Kelas',
+                            periodId: '',
+                            studentCount: 0,
+                          ),
+                        );
+                        final subj = masterProvider.subjects.firstWhere(
+                          (s) => s.id == j.subjectId,
+                          orElse: () => SubjectModel(
+                            id: '',
+                            name: 'Mapel',
+                            isActive: false,
+                          ),
+                        );
+                        final isSameSubject = j.subjectId == currentSubjectId;
+
+                        return InkWell(
+                          onTap: () {
+                            setState(() {
+                              _materialController.text = j.material;
+                              if (j.learningObjective != null &&
+                                  j.learningObjective!.trim().isNotEmpty) {
+                                _learningObjectiveController.text =
+                                    j.learningObjective!;
+                              }
+                            });
+                            Navigator.pop(ctx);
+                            AppHelper.showSnackBar(
+                              context,
+                              'Materi${j.learningObjective?.trim().isNotEmpty == true ? ' & TP' : ''} berhasil disalin.',
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(12.r),
+                          child: Container(
+                            padding: EdgeInsets.all(12.w),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? const Color(0xFF1E293B)
+                                  : const Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.circular(12.r),
+                              border: Border.all(
+                                color: isSameSubject
+                                    ? const Color(0xFF93C5FD)
+                                    : (isDark
+                                          ? const Color(0xFF334155)
+                                          : const Color(0xFFE2E8F0)),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${subj.name} • ${cls.name}',
+                                        style: GoogleFonts.hankenGrotesk(
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: const Color(0xFF2563EB),
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    Text(
+                                      DateFormat(
+                                        'd MMM',
+                                        'id_ID',
+                                      ).format(j.date),
+                                      style: GoogleFonts.hankenGrotesk(
+                                        fontSize: 11.sp,
+                                        color: const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (j.learningObjective != null &&
+                                    j.learningObjective!.trim().isNotEmpty) ...[
+                                  SizedBox(height: 4.h),
+                                  Text(
+                                    'TP: ${j.learningObjective!.trim()}',
+                                    style: GoogleFonts.hankenGrotesk(
+                                      fontSize: 11.5.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark
+                                          ? const Color(0xFFCBD5E1)
+                                          : const Color(0xFF334155),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                                SizedBox(height: 4.h),
+                                Text(
+                                  j.material,
+                                  style: GoogleFonts.hankenGrotesk(
+                                    fontSize: 12.5.sp,
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF0F172A),
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

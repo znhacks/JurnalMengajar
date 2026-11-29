@@ -10,6 +10,7 @@ class JournalModel {
   final String classId;
   final String subjectId;
   final String teacherId;
+  final String? learningObjective;
   final String material;
   final int sickCount;
   final int permissionCount;
@@ -39,6 +40,7 @@ class JournalModel {
     required this.classId,
     required this.subjectId,
     required this.teacherId,
+    this.learningObjective,
     required this.material,
     this.sickCount = 0,
     this.permissionCount = 0,
@@ -154,6 +156,7 @@ class JournalModel {
       classId: json['class_id']?.toString() ?? json['classId']?.toString() ?? '',
       subjectId: json['subject_id']?.toString() ?? json['subjectId']?.toString() ?? '',
       teacherId: json['teacher_id']?.toString() ?? json['teacherId']?.toString() ?? '',
+      learningObjective: json['learning_objective']?.toString() ?? json['learningObjective']?.toString(),
       material: json['material']?.toString() ?? '',
       sickCount: sickCount,
       permissionCount: permissionCount,
@@ -182,6 +185,7 @@ class JournalModel {
       'class_id': classId,
       'subject_id': subjectId,
       'teacher_id': teacherId,
+      'learning_objective': learningObjective,
       'material': material,
       'sick_count': sickCount,
       'permission_count': permissionCount,
@@ -215,6 +219,7 @@ class JournalModel {
     String? classId,
     String? subjectId,
     String? teacherId,
+    String? learningObjective,
     String? material,
     int? sickCount,
     int? permissionCount,
@@ -240,6 +245,7 @@ class JournalModel {
       classId: classId ?? this.classId,
       subjectId: subjectId ?? this.subjectId,
       teacherId: teacherId ?? this.teacherId,
+      learningObjective: learningObjective ?? this.learningObjective,
       material: material ?? this.material,
       sickCount: sickCount ?? this.sickCount,
       permissionCount: permissionCount ?? this.permissionCount,

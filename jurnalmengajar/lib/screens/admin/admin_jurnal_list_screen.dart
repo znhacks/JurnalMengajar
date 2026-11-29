@@ -24,6 +24,9 @@ import '../../core/theme/theme_extensions.dart';
 import '../../core/utils/schedule_grouper.dart';
 import '../../widgets/animated_widgets.dart';
 import '../../services/excel_export_service.dart';
+import '../../services/journal_pdf_service.dart';
+import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/app_dialog_actions.dart';
 
@@ -383,6 +386,170 @@ class _AdminJurnalListScreenState extends State<AdminJurnalListScreen>
         setState(() => _isExporting = false);
       }
     }
+  }
+
+  Future<void> _handleExportPdf(
+    List<JournalModel> journals,
+    MasterDataProvider master,
+    AuthProvider auth, {
+    required String filterLabel,
+  }) async {
+    if (_isExporting) return;
+    if (journals.isEmpty) {
+      AppHelper.showSnackBar(
+        context,
+        'Tidak ada data jurnal untuk dicetak.',
+        isError: true,
+      );
+      return;
+    }
+
+    setState(() => _isExporting = true);
+    AppHelper.showSnackBar(context, 'Menyiapkan rekap PDF...');
+
+    try {
+      final schoolName = auth.activeSchoolName.isNotEmpty
+          ? auth.activeSchoolName
+          : 'Sekolah';
+      final bytes = await JournalPdfService.generateAdminRecapPdf(
+        journals: journals,
+        teachers: master.teachers,
+        classes: master.classes,
+        subjects: master.subjects,
+        school: auth.activeSchool,
+        schoolName: schoolName,
+        filterLabel: filterLabel,
+      );
+      if (mounted) {
+        await Printing.layoutPdf(
+          onLayout: (_) async => bytes,
+          name:
+              'Rekap_Jurnal_${schoolName.replaceAll(' ', '_')}_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf',
+          format: PdfPageFormat.a4.landscape,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        AppHelper.showSnackBar(
+          context,
+          'Gagal membuat PDF. Silakan coba lagi.',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
+  void _showExportOptionsSheet(
+    List<JournalModel> journals,
+    MasterDataProvider master,
+    AuthProvider auth, {
+    required String filterLabel,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF0F172A) : Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 38.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? const Color(0xFF334155)
+                        : const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
+                ),
+              ),
+              SizedBox(height: 12.h),
+              Text(
+                'Ekspor Rekap Massal (${journals.length} Jurnal)',
+                style: GoogleFonts.hankenGrotesk(
+                  fontSize: 15.5.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: 12.h),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                tileColor: isDark
+                    ? const Color(0xFF1E293B)
+                    : const Color(0xFFFEF2F2),
+                leading: const Icon(
+                  Icons.picture_as_pdf_rounded,
+                  color: Color(0xFFDC2626),
+                ),
+                title: Text(
+                  'Dokumen PDF (.pdf)',
+                  style: GoogleFonts.hankenGrotesk(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5.sp,
+                  ),
+                ),
+                subtitle: Text(
+                  'Lengkap kop sekolah, TTD & QR validasi',
+                  style: GoogleFonts.hankenGrotesk(fontSize: 11.5.sp),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _handleExportPdf(
+                    journals,
+                    master,
+                    auth,
+                    filterLabel: filterLabel,
+                  );
+                },
+              ),
+              SizedBox(height: 8.h),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                tileColor: isDark
+                    ? const Color(0xFF1E293B)
+                    : const Color(0xFFECFDF5),
+                leading: const Icon(
+                  Icons.table_view_rounded,
+                  color: Color(0xFF10B981),
+                ),
+                title: Text(
+                  'Spreadsheet Excel (.xlsx)',
+                  style: GoogleFonts.hankenGrotesk(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5.sp,
+                  ),
+                ),
+                subtitle: Text(
+                  'Data tabel siap olah termasuk kolom TP/CP',
+                  style: GoogleFonts.hankenGrotesk(fontSize: 11.5.sp),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _handleExportExcel(journals, master, auth);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -838,19 +1005,22 @@ class _AdminJurnalListScreenState extends State<AdminJurnalListScreen>
                             ),
                           )
                         : const Icon(
-                            Icons.table_view_rounded,
-                            color: Color(0xFF10B981),
+                            Icons.download_rounded,
+                            color: Color(0xFF2563EB),
                           ),
-                    tooltip: 'Ekspor Excel',
+                    tooltip: 'Ekspor Rekap (PDF / Excel)',
                     onPressed: (_isExporting || allJournals.isEmpty)
                         ? null
                         : () {
                             // Filter active journals according to tab and search
                             List<JournalModel> targetJournals = allJournals;
+                            String filterLabel = 'Semua Jurnal';
                             if (_tabController.index == 2) {
                               targetJournals = pendingJournals;
+                              filterLabel = 'Menunggu Verifikasi';
                             } else if (_tabController.index == 3) {
                               targetJournals = verifiedJournals;
+                              filterLabel = 'Terverifikasi';
                             }
                             if (_searchQuery.isNotEmpty) {
                               final query = _searchQuery.toLowerCase();
@@ -893,10 +1063,11 @@ class _AdminJurnalListScreenState extends State<AdminJurnalListScreen>
                               context,
                               listen: false,
                             );
-                            _handleExportExcel(
+                            _showExportOptionsSheet(
                               targetJournals,
                               masterProvider,
                               authProvider,
+                              filterLabel: filterLabel,
                             );
                           },
                   ),

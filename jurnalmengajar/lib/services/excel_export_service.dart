@@ -92,6 +92,7 @@ class ExcelExportService {
       'Mata Pelajaran',
       'Kelas',
       'Jam Ke',
+      'Tujuan Pembelajaran (TP/CP)',
       'Materi Pembelajaran',
       'Catatan / Kendala',
       'Hadir',
@@ -151,6 +152,11 @@ class ExcelExportService {
         TextCellValue(subj.name.isNotEmpty ? subj.name : '-'),
         TextCellValue(cls.name.isNotEmpty ? cls.name : '-'),
         IntCellValue(j.teachingHour),
+        TextCellValue(
+          j.learningObjective != null && j.learningObjective!.trim().isNotEmpty
+              ? j.learningObjective!.trim()
+              : '-',
+        ),
         TextCellValue(j.material.trim().isNotEmpty ? j.material.trim() : '-'),
         TextCellValue(j.note != null && j.note!.trim().isNotEmpty ? j.note!.trim() : '-'),
         IntCellValue(presentCount),
@@ -172,11 +178,12 @@ class ExcelExportService {
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 6, rowIndex: rowIndex)).cellStyle = centerStyle;
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 7, rowIndex: rowIndex)).cellStyle = hStyle;
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 8, rowIndex: rowIndex)).cellStyle = hStyle;
-      sheet.cell(CellIndex.indexByColumnRow(columnIndex: 9, rowIndex: rowIndex)).cellStyle = centerStyle;
+      sheet.cell(CellIndex.indexByColumnRow(columnIndex: 9, rowIndex: rowIndex)).cellStyle = hStyle;
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 10, rowIndex: rowIndex)).cellStyle = centerStyle;
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 11, rowIndex: rowIndex)).cellStyle = centerStyle;
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 12, rowIndex: rowIndex)).cellStyle = centerStyle;
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 13, rowIndex: rowIndex)).cellStyle = centerStyle;
+      sheet.cell(CellIndex.indexByColumnRow(columnIndex: 14, rowIndex: rowIndex)).cellStyle = centerStyle;
     }
 
     final dateSuffix = DateFormat('yyyy-MM-dd').format(DateTime.now());
