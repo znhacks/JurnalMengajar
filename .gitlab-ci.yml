@@ -111,15 +111,29 @@ deploy:
   needs:
     - job: package
   before_script:
-    - apk add --no-cache openssh-client curl bash
+    - apk add --no-cache coreutils openssh-client curl bash
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - |
       if [ -f "$DEPLOY_SSH_KEY" ]; then
         cp "$DEPLOY_SSH_KEY" ~/.ssh/deploy_key
       else
-        printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+        printf '%s' "$DEPLOY_SSH_KEY" | sed 's/\\n/\n/g' > ~/.ssh/deploy_key
+        if grep -qE '^[A-Za-z0-9+/=]{40,}$' ~/.ssh/deploy_key; then
+          base64 -d ~/.ssh/deploy_key > ~/.ssh/deploy_key.decoded 2>/dev/null || true
+          if [ -s ~/.ssh/deploy_key.decoded ]; then
+            mv ~/.ssh/deploy_key.decoded ~/.ssh/deploy_key
+          fi
+        fi
       fi
+    - sed -i 's/\r$//' ~/.ssh/deploy_key
     - chmod 600 ~/.ssh/deploy_key
+    - |
+      if ! ssh-keygen -y -f ~/.ssh/deploy_key -P '' >/dev/null 2>&1; then
+        echo 'ERROR: DEPLOY_SSH_KEY is not a valid unencrypted OpenSSH private key.'
+        echo 'Fill it with the raw content of ~/.ssh/id_ed25519 (-----BEGIN OPENSSH PRIVATE KEY----- ... -----END OPENSSH PRIVATE KEY-----).'
+        echo 'Do NOT paste a public key, a fingerprint line, or a base64 string without setting it as base64 content.'
+        exit 1
+      fi
     - rm -f ~/.ssh/known_hosts
     - ssh-keyscan -H "$LXC_HOST" > ~/.ssh/known_hosts 2>/dev/null || true
     - chmod 644 ~/.ssh/known_hosts 2>/dev/null || true
