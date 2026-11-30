@@ -11,6 +11,7 @@ variables:
   DOCKER_IMAGE: "docker:27@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce"
   ALPINE_IMAGE: "alpine:3.22@sha256:365499d9dccb7c8cfaffef995a6c382e71174585e0556f6476ead1c5971c39fb"
   REGISTRY_IMAGE: "registry.ubig.web.id/ubig2026/jurnalmengajar/jurnal-mengajar-flutter"
+  LXC_USER: "root"
   PUB_CACHE: "$CI_PROJECT_DIR/jurnalmengajar/.pub-cache"
 
 default:
@@ -23,16 +24,6 @@ cache:
       - jurnalmengajar/pubspec.lock
   paths:
     - jurnalmengajar/.pub-cache/
-
-.deploy_config: &deploy_config
-  - apk add --no-cache jq coreutils
-  - echo "$DEPLOY_CONFIG_B64" | base64 -d > /tmp/deploy-config.json
-  - export REGISTRY_USER=$(jq -r '.registry_user' /tmp/deploy-config.json)
-  - export REGISTRY_PASSWORD=$(jq -r '.registry_password' /tmp/deploy-config.json)
-  - export LXC_HOST=$(jq -r '.lxc_host' /tmp/deploy-config.json)
-  - export LXC_USER=$(jq -r '.lxc_user' /tmp/deploy-config.json)
-  - export LXC_PATH=$(jq -r '.lxc_path' /tmp/deploy-config.json)
-  - export SSH_PRIVATE_KEY_B64=$(jq -r '.ssh_private_key_b64' /tmp/deploy-config.json)
 
 install:
   stage: install
@@ -87,7 +78,6 @@ package:
     - job: build
       artifacts: true
   before_script:
-    - *deploy_config
     - echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin registry.ubig.web.id
   script:
     - export IMAGE_TAG="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
@@ -113,22 +103,25 @@ deploy:
   needs:
     - job: package
   before_script:
-    - *deploy_config
     - apk add --no-cache openssh-client curl bash
-    - printf '%s\n' "$SSH_PRIVATE_KEY_B64" | base64 -d > /tmp/deploy_key
-    - chmod 600 /tmp/deploy_key
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - cp "$DEPLOY_SSH_KEY" ~/.ssh/deploy_key
+    - cp "$DEPLOY_KNOWN_HOSTS" ~/.ssh/known_hosts
+    - chmod 600 ~/.ssh/deploy_key
+    - chmod 644 ~/.ssh/known_hosts
   script:
     - export IMAGE_TAG="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
     - echo "=== SSH check ==="
-    - ssh -i /tmp/deploy_key -o StrictHostKeyChecking=accept-new "$LXC_USER@$LXC_HOST" "echo 'SSH connection OK'"
+    - ssh -i ~/.ssh/deploy_key "$LXC_USER@$LXC_HOST" "echo 'SSH connection OK'"
     - echo "=== Deploying to LXC ==="
     - |
-      ssh -i /tmp/deploy_key -o StrictHostKeyChecking=accept-new "$LXC_USER@$LXC_HOST" \
-        IMAGE_TAG="$IMAGE_TAG" REGISTRY_USER="$REGISTRY_USER" REGISTRY_PASSWORD="$REGISTRY_PASSWORD" LXC_PATH="$LXC_PATH" \
+      ssh -i ~/.ssh/deploy_key "$LXC_USER@$LXC_HOST" \
+        IMAGE_TAG="$IMAGE_TAG" REGISTRY_USER="$REGISTRY_USER" REGISTRY_PASSWORD="$REGISTRY_PASSWORD" DEPLOY_PATH="$DEPLOY_PATH" \
         'bash -s' <<'ENDSSH'
       set -e
-      mkdir -p "$LXC_PATH"
-      cd "$LXC_PATH"
+      mkdir -p "$DEPLOY_PATH"
+      cd "$DEPLOY_PATH"
       printf '%s' "$REGISTRY_PASSWORD" | docker login registry.ubig.web.id -u "$REGISTRY_USER" --password-stdin
       printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG" > .env
       docker compose pull
@@ -164,7 +157,6 @@ deploy:
   image: $ALPINE_IMAGE
   before_script:
     - apk add --no-cache curl
-    - *deploy_config
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
