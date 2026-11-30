@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -38,6 +39,7 @@ import '../../screens/admin/class_attendance_recap_screen.dart';
 import '../../screens/auth/school_expired_screen.dart';
 import '../../screens/auth/no_school_screen.dart';
 import '../../screens/verify_document_screen.dart';
+import '../../screens/web_landing_screen.dart';
 import '../../widgets/swipe_back_wrapper.dart';
 import '../../widgets/desktop_sidebar_shell.dart';
 
@@ -186,8 +188,11 @@ class AppRouter {
         // Root / Callback Routes
         GoRoute(
           path: '/',
-          pageBuilder: (context, state) =>
-              _buildCustomTransition(context, state, const SplashScreen()),
+          pageBuilder: (context, state) => _buildCustomTransition(
+            context,
+            state,
+            kIsWeb ? const WebLandingScreen() : const SplashScreen(),
+          ),
         ),
         GoRoute(
           path: '/verify/:token',

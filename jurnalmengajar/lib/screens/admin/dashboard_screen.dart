@@ -510,7 +510,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                   accentColor: const Color(0xFFD97706),
                                   bgColor: const Color(0xFFFEF3C7),
                                   borderColor: const Color(0xFFFDE68A),
-                                  onTap: () => context.push('/admin/journals?tab=2'),
+                                  onTap: () =>
+                                      context.push('/admin/journals?tab=2'),
                                 ),
                               ),
                               SizedBox(width: 8.w),
@@ -560,8 +561,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                         Container(
                                           padding: EdgeInsets.all(7.w),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF2563EB).withValues(alpha: 0.1),
-                                            borderRadius: BorderRadius.circular(8.r),
+                                            color: const Color(
+                                              0xFF2563EB,
+                                            ).withValues(alpha: 0.1),
+                                            borderRadius: BorderRadius.circular(
+                                              8.r,
+                                            ),
                                           ),
                                           child: Icon(
                                             Icons.analytics_rounded,
@@ -592,8 +597,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               SizedBox(width: 8.w),
                               Expanded(
                                 child: InkWell(
-                                  onTap: () =>
-                                      context.push('/admin/class-attendance-recap'),
+                                  onTap: () => context.push(
+                                    '/admin/class-attendance-recap',
+                                  ),
                                   borderRadius: BorderRadius.circular(12.r),
                                   child: Container(
                                     padding: EdgeInsets.symmetric(
@@ -616,8 +622,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                         Container(
                                           padding: EdgeInsets.all(7.w),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF0D9488).withValues(alpha: 0.1),
-                                            borderRadius: BorderRadius.circular(8.r),
+                                            color: const Color(
+                                              0xFF0D9488,
+                                            ).withValues(alpha: 0.1),
+                                            borderRadius: BorderRadius.circular(
+                                              8.r,
+                                            ),
                                           ),
                                           child: Icon(
                                             Icons.fact_check_rounded,
@@ -649,7 +659,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           ),
                           SizedBox(height: 12.h),
 
-                          // 3b. Monitoring Kelas Aktif Real-Time ("Jam Ini")
+                          // 3b. Monitoring Kelas Aktif langsung ("Jam Ini")
                           _buildLiveHourMonitoringCard(
                             context: context,
                             isDark: isDark,
@@ -662,36 +672,52 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           // 4. Banner Hari Libur / Minggu / Cuti Guru (Jika Tanggal Terpilih Libur atau Izin)
                           Builder(
                             builder: (context) {
-                              final holidayProvider = Provider.of<HolidayProvider>(
-                                context,
-                                listen: false,
+                              final holidayProvider =
+                                  Provider.of<HolidayProvider>(
+                                    context,
+                                    listen: false,
+                                  );
+                              final holiday = holidayProvider.getHolidayForDate(
+                                _selectedDay,
                               );
-                              final holiday = holidayProvider.getHolidayForDate(_selectedDay);
-                              final isSunday = _selectedDay.weekday == DateTime.sunday;
+                              final isSunday =
+                                  _selectedDay.weekday == DateTime.sunday;
                               final absenceJournal = _selectedTeacherId != null
-                                  ? schoolJournals.cast<JournalModel?>().firstWhere(
-                                      (j) =>
-                                          j != null &&
-                                          j.teacherId == _selectedTeacherId &&
-                                          j.date.year == _selectedDay.year &&
-                                          j.date.month == _selectedDay.month &&
-                                          j.date.day == _selectedDay.day &&
-                                          j.isTeacherAbsence &&
-                                          j.status != 'rejected',
-                                      orElse: () => null,
-                                    )
+                                  ? schoolJournals
+                                        .cast<JournalModel?>()
+                                        .firstWhere(
+                                          (j) =>
+                                              j != null &&
+                                              j.teacherId ==
+                                                  _selectedTeacherId &&
+                                              j.date.year ==
+                                                  _selectedDay.year &&
+                                              j.date.month ==
+                                                  _selectedDay.month &&
+                                              j.date.day == _selectedDay.day &&
+                                              j.isTeacherAbsence &&
+                                              j.status != 'rejected',
+                                          orElse: () => null,
+                                        )
                                   : null;
 
                               if (holiday != null) {
                                 return Container(
                                   width: double.infinity,
                                   margin: EdgeInsets.only(bottom: 10.h),
-                                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 14.w,
+                                    vertical: 10.h,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.2 : 0.08),
+                                    color: const Color(
+                                      0xFFEF4444,
+                                    ).withValues(alpha: isDark ? 0.2 : 0.08),
                                     borderRadius: BorderRadius.circular(12.r),
                                     border: Border.all(
-                                      color: const Color(0xFFEF4444).withValues(alpha: 0.3),
+                                      color: const Color(
+                                        0xFFEF4444,
+                                      ).withValues(alpha: 0.3),
                                     ),
                                   ),
                                   child: Row(
@@ -711,7 +737,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       SizedBox(width: 10.w),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'Hari Libur: ${holiday.title}',
@@ -724,8 +751,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                               ),
                                             ),
                                             if (holiday.description != null &&
-                                                holiday.description!.isNotEmpty &&
-                                                holiday.description != holiday.title)
+                                                holiday
+                                                    .description!
+                                                    .isNotEmpty &&
+                                                holiday.description !=
+                                                    holiday.title)
                                               Text(
                                                 holiday.description!,
                                                 style: TextStyle(
@@ -745,12 +775,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                 return Container(
                                   width: double.infinity,
                                   margin: EdgeInsets.only(bottom: 10.h),
-                                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 14.w,
+                                    vertical: 10.h,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.2 : 0.08),
+                                    color: const Color(
+                                      0xFFEF4444,
+                                    ).withValues(alpha: isDark ? 0.2 : 0.08),
                                     borderRadius: BorderRadius.circular(12.r),
                                     border: Border.all(
-                                      color: const Color(0xFFEF4444).withValues(alpha: 0.3),
+                                      color: const Color(
+                                        0xFFEF4444,
+                                      ).withValues(alpha: 0.3),
                                     ),
                                   ),
                                   child: Row(
@@ -770,7 +807,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       SizedBox(width: 10.w),
                                       Expanded(
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Text(
                                               'Izin / Cuti',
@@ -803,12 +841,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                 return Container(
                                   width: double.infinity,
                                   margin: EdgeInsets.only(bottom: 10.h),
-                                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 14.w,
+                                    vertical: 10.h,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.15 : 0.06),
+                                    color: const Color(
+                                      0xFFEF4444,
+                                    ).withValues(alpha: isDark ? 0.15 : 0.06),
                                     borderRadius: BorderRadius.circular(12.r),
                                     border: Border.all(
-                                      color: const Color(0xFFEF4444).withValues(alpha: 0.25),
+                                      color: const Color(
+                                        0xFFEF4444,
+                                      ).withValues(alpha: 0.25),
                                     ),
                                   ),
                                   child: Row(
@@ -848,7 +893,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                     style: GoogleFonts.hankenGrotesk(
                                       fontSize: 15.sp,
                                       fontWeight: FontWeight.w800,
-                                      color: Theme.of(context).colorScheme.onSurface,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
                                     ),
                                   ),
                                   SizedBox(width: 8.w),
@@ -858,7 +905,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                       vertical: 2.h,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2563EB).withValues(alpha: 0.1),
+                                      color: const Color(
+                                        0xFF2563EB,
+                                      ).withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(10.r),
                                     ),
                                     child: Text(
@@ -912,7 +961,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: groupedSchedulesForDay.length,
-                              separatorBuilder: (_, index) => SizedBox(height: 10.h),
+                              separatorBuilder: (_, index) =>
+                                  SizedBox(height: 10.h),
                               itemBuilder: (context, index) {
                                 final group = groupedSchedulesForDay[index];
                                 return _buildAgendaCard(
@@ -939,7 +989,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     bool isDark,
     List<JournalModel> journals,
   ) {
-    final holidayProvider = Provider.of<HolidayProvider>(context, listen: false);
+    final holidayProvider = Provider.of<HolidayProvider>(
+      context,
+      listen: false,
+    );
     final holiday = holidayProvider.getHolidayForDate(_selectedDay);
     final isSunday = _selectedDay.weekday == DateTime.sunday;
     final absenceJournal = _selectedTeacherId != null
@@ -962,7 +1015,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     if (holiday != null) {
       title = 'Hari Libur: ${holiday.title}';
-      subtitle = holiday.description != null &&
+      subtitle =
+          holiday.description != null &&
               holiday.description!.isNotEmpty &&
               holiday.description != holiday.title
           ? holiday.description!
@@ -1059,7 +1113,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
     // Cari jurnal terkait
     final journal = journalProvider.journals.where((j) {
-      final sameDate = j.date.year == _selectedDay.year &&
+      final sameDate =
+          j.date.year == _selectedDay.year &&
           j.date.month == _selectedDay.month &&
           j.date.day == _selectedDay.day;
       return sameDate &&
@@ -1103,8 +1158,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final hoursText = group.teachingHours.isEmpty
         ? 'Jam -'
         : group.teachingHours.length == 1
-            ? 'Jam Ke-${group.teachingHours.first}'
-            : 'Jam ${group.teachingHours.first} - ${group.teachingHours.last}';
+        ? 'Jam Ke-${group.teachingHours.first}'
+        : 'Jam ${group.teachingHours.first} - ${group.teachingHours.last}';
 
     return InkWell(
       onTap: () {
@@ -1444,102 +1499,78 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           TableCalendar(
-        locale: 'id_ID',
-        headerStyle: HeaderStyle(
-          headerPadding: EdgeInsets.symmetric(vertical: 4.h),
-          titleCentered: true,
-          formatButtonVisible: false,
-          leftChevronIcon: Icon(
-            Icons.chevron_left,
-            color: isDark ? const Color(0xFF93C5FD) : AppTheme.primaryColor,
-          ),
-          rightChevronIcon: Icon(
-            Icons.chevron_right,
-            color: isDark ? const Color(0xFF93C5FD) : AppTheme.primaryColor,
-          ),
-          titleTextStyle: GoogleFonts.hankenGrotesk(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w800,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-        daysOfWeekHeight: 22.h,
-        rowHeight: 38.h,
-        firstDay: DateTime.now().subtract(const Duration(days: 365)),
-        lastDay: DateTime.now().add(const Duration(days: 365)),
-        focusedDay: _focusedDay,
-        calendarFormat: CalendarFormat.week,
-        startingDayOfWeek: StartingDayOfWeek.monday,
-        selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
-        onDaySelected: (selectedDay, focusedDay) {
-          setState(() {
-            _selectedDay = selectedDay;
-            _focusedDay = focusedDay;
-          });
-        },
-        onPageChanged: (focusedDay) {
-          setState(() {
-            _focusedDay = focusedDay;
-          });
-        },
-        onHeaderTapped: (_) => _showFullCalendarDialog(context, lookup),
-        calendarBuilders: CalendarBuilders(
-          dowBuilder: (context, day) {
-            final dayName = DateFormat.E('id_ID').format(day);
-            final isSunday = day.weekday == DateTime.sunday;
-            return Container(
-              alignment: Alignment.center,
-              child: Text(
-                dayName,
-                textAlign: TextAlign.center,
-                style: GoogleFonts.hankenGrotesk(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w700,
-                  color: isSunday
-                      ? const Color(0xFFEF4444)
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+            locale: 'id_ID',
+            headerStyle: HeaderStyle(
+              headerPadding: EdgeInsets.symmetric(vertical: 4.h),
+              titleCentered: true,
+              formatButtonVisible: false,
+              leftChevronIcon: Icon(
+                Icons.chevron_left,
+                color: isDark ? const Color(0xFF93C5FD) : AppTheme.primaryColor,
               ),
-            );
-          },
-          defaultBuilder: (context, day, focusedDay) {
-            return _buildScheduledDayCell(
-              day,
-              false,
-              false,
-              false,
-              lookup,
-            );
-          },
-          outsideBuilder: (context, day, focusedDay) {
-            return _buildScheduledDayCell(
-              day,
-              false,
-              false,
-              true,
-              lookup,
-            );
-          },
-          todayBuilder: (context, day, focusedDay) {
-            return _buildScheduledDayCell(
-              day,
-              false,
-              true,
-              false,
-              lookup,
-            );
-          },
-          selectedBuilder: (context, day, focusedDay) {
-            return _buildScheduledDayCell(
-              day,
-              true,
-              false,
-              false,
-              lookup,
-            );
-          },
-        ),
-      ),
+              rightChevronIcon: Icon(
+                Icons.chevron_right,
+                color: isDark ? const Color(0xFF93C5FD) : AppTheme.primaryColor,
+              ),
+              titleTextStyle: GoogleFonts.hankenGrotesk(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w800,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            daysOfWeekHeight: 22.h,
+            rowHeight: 38.h,
+            firstDay: DateTime.now().subtract(const Duration(days: 365)),
+            lastDay: DateTime.now().add(const Duration(days: 365)),
+            focusedDay: _focusedDay,
+            calendarFormat: CalendarFormat.week,
+            startingDayOfWeek: StartingDayOfWeek.monday,
+            selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+            onDaySelected: (selectedDay, focusedDay) {
+              setState(() {
+                _selectedDay = selectedDay;
+                _focusedDay = focusedDay;
+              });
+            },
+            onPageChanged: (focusedDay) {
+              setState(() {
+                _focusedDay = focusedDay;
+              });
+            },
+            onHeaderTapped: (_) => _showFullCalendarDialog(context, lookup),
+            calendarBuilders: CalendarBuilders(
+              dowBuilder: (context, day) {
+                final dayName = DateFormat.E('id_ID').format(day);
+                final isSunday = day.weekday == DateTime.sunday;
+                return Container(
+                  alignment: Alignment.center,
+                  child: Text(
+                    dayName,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.hankenGrotesk(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w700,
+                      color: isSunday
+                          ? const Color(0xFFEF4444)
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              },
+              defaultBuilder: (context, day, focusedDay) {
+                return _buildScheduledDayCell(day, false, false, false, lookup);
+              },
+              outsideBuilder: (context, day, focusedDay) {
+                return _buildScheduledDayCell(day, false, false, true, lookup);
+              },
+              todayBuilder: (context, day, focusedDay) {
+                return _buildScheduledDayCell(day, false, true, false, lookup);
+              },
+              selectedBuilder: (context, day, focusedDay) {
+                return _buildScheduledDayCell(day, true, false, false, lookup);
+              },
+            ),
+          ),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 3.h),
             child: Divider(
@@ -1553,11 +1584,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildCalendarLegendDot(const Color(0xFF3B82F6), 'Lengkap', isDark),
+                _buildCalendarLegendDot(
+                  const Color(0xFF3B82F6),
+                  'Lengkap',
+                  isDark,
+                ),
                 SizedBox(width: 14.w),
-                _buildCalendarLegendDot(const Color(0xFFD97706), 'Belum Lengkap', isDark),
+                _buildCalendarLegendDot(
+                  const Color(0xFFD97706),
+                  'Belum Lengkap',
+                  isDark,
+                ),
                 SizedBox(width: 14.w),
-                _buildCalendarLegendDot(const Color(0xFFEF4444), 'Libur / Cuti', isDark),
+                _buildCalendarLegendDot(
+                  const Color(0xFFEF4444),
+                  'Libur / Cuti',
+                  isDark,
+                ),
               ],
             ),
           ),
@@ -1801,10 +1844,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         Container(
           width: 7.r,
           height: 7.r,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         SizedBox(width: 5.w),
         Text(
@@ -1855,7 +1895,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     for (final h in sortedHours) {
       final start = _parseTimeToMinutes(h.startTime);
       final end = _parseTimeToMinutes(h.endTime);
-      if (start != null && end != null && nowMinutes >= start && nowMinutes <= end) {
+      if (start != null &&
+          end != null &&
+          nowMinutes >= start &&
+          nowMinutes <= end) {
         final hasSched = schedulesForDay.any(
           (s) => s.isActive && s.teachingHour == h.teachingHour,
         );
@@ -1930,7 +1973,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
       final cls = masterProvider.classes.firstWhere(
         (c) => c.id == s.classId,
-        orElse: () => ClassModel(id: '', name: '-', periodId: '', studentCount: 0),
+        orElse: () =>
+            ClassModel(id: '', name: '-', periodId: '', studentCount: 0),
       );
       final subj = masterProvider.subjects.firstWhere(
         (sb) => sb.id == s.subjectId,
@@ -1978,10 +2022,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
                   decoration: BoxDecoration(
-                    color: (isLiveNow
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFF2563EB))
-                        .withValues(alpha: 0.12),
+                    color:
+                        (isLiveNow
+                                ? const Color(0xFF10B981)
+                                : const Color(0xFF2563EB))
+                            .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6.r),
                   ),
                   child: Row(
@@ -2079,7 +2124,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             if (rows.length > 4) ...[
               SizedBox(height: 6.h),
               InkWell(
-                onTap: () => context.push('/admin/journals?${_statQuery(tab: 1)}'),
+                onTap: () =>
+                    context.push('/admin/journals?${_statQuery(tab: 1)}'),
                 child: Text(
                   '+${rows.length - 4} kelas lainnya → Lihat semua',
                   style: GoogleFonts.hankenGrotesk(
@@ -2145,7 +2191,8 @@ class _AdminCalendarLookup {
     final Map<String, List<ScheduleModel>> schedulesByDate = {};
     for (final s in schedules) {
       if (!s.isActive) continue;
-      if (selectedTeacherId != null && s.teacherId != selectedTeacherId) continue;
+      if (selectedTeacherId != null && s.teacherId != selectedTeacherId)
+        continue;
       if (cleanActiveSchoolId != null && cleanActiveSchoolId.isNotEmpty) {
         final sSchoolId =
             AppHelper.parseSingleCleanSchoolId(s.schoolId) ??

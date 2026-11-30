@@ -20,6 +20,7 @@ class OfflineIndicatorWrapper extends StatefulWidget {
 }
 
 class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
+  static bool _isDialogOpen = false;
   final ConnectivityService _connectivity = ConnectivityService.instance;
   bool _dialogShownForCurrentOfflineSession = false;
 
@@ -61,9 +62,10 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
   }
 
   void _showOfflineDialog() {
-    if (!mounted) return;
+    if (!mounted || _isDialogOpen) return;
     final dialogContext = AppRouter.rootNavigatorKey.currentContext ?? context;
 
+    _isDialogOpen = true;
     showDialog<void>(
       context: dialogContext,
       barrierDismissible: true,
@@ -142,7 +144,7 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
           ],
         );
       },
-    );
+    ).whenComplete(() => _isDialogOpen = false);
   }
 
   @override

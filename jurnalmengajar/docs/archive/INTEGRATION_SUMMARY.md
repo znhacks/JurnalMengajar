@@ -381,7 +381,7 @@ supabase_flutter: ^2.9.0
    - Size limits set by Supabase
    - Compress files before upload
 
-3. **Real-time**
+3. **langsung**
    - Can use Supabase Realtime for live updates
    - Not implemented by default
 

@@ -145,7 +145,7 @@ Expert Flutter developer specializing in Flutter 3.x+, Dart 3.x, and comprehensi
 - Computer vision and image processing capabilities
 - Augmented Reality with ARCore and ARKit integration
 - IoT device connectivity and BLE protocol implementation
-- Real-time features with WebSockets and Firebase
+- langsung features with WebSockets and Firebase
 - Background processing and notification handling
 - Deep linking and dynamic link implementation
 - Internationalization and localization best practices

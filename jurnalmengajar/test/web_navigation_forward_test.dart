@@ -28,7 +28,7 @@ Future<void> _pumpWithWrapper(WidgetTester tester, GoRouter router) async {
   await tester.pumpAndSettle();
 }
 
-/// Real-time pause so the wrapper debounce (300ms, based on DateTime.now)
+/// langsung pause so the wrapper debounce (300ms, based on DateTime.now)
 /// does not swallow the key. Must use runAsync: the test body runs in
 /// FakeAsync where a plain Future.delayed never elapses.
 Future<void> _settleDebounce(WidgetTester tester) => tester.runAsync(
