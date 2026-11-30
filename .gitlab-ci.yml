@@ -166,6 +166,12 @@ deploy:
         IMAGE_TAG="$IMAGE_TAG" REGISTRY_USER="$REGISTRY_USER" REGISTRY_PASSWORD="$REGISTRY_PASSWORD" DEPLOY_PATH="$DEPLOY_PATH" \
         'bash -s' <<'ENDSSH'
       set -e
+      echo "Deploy path: $DEPLOY_PATH"
+      if [ ! -f "$DEPLOY_PATH/docker-compose.yml" ]; then
+        echo "ERROR: docker-compose.yml not found at $DEPLOY_PATH"
+        echo "Copy docker-compose.yml from the repo to $DEPLOY_PATH on the LXC (one-time setup)."
+        exit 1
+      fi
       mkdir -p "$DEPLOY_PATH"
       cd "$DEPLOY_PATH"
       printf '%s' "$REGISTRY_PASSWORD" | docker login registry.ubig.web.id -u "$REGISTRY_USER" --password-stdin
