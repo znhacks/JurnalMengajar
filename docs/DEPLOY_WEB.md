@@ -1,6 +1,6 @@
 # Deploy Jurnal Mengajar (Flutter Web) via GitLab CI/CD
 
-Alur pipeline mengikuti pola repo `umrahqu-marketplace`: `install → analyze → build → package → deploy → notify`, image di-pin by digest, satu `resource_group: production-deploy`, `retry`, health check di server, dan notifikasi Telegram yang graceful-skip bila variabel tidak ada. Khusus Flutter: `pub get`, `flutter analyze`, `flutter build web`, lalu image Docker berisi static build yang dilayani Nginx internal.
+Alur pipeline mengikuti pola repo `umrahqu-marketplace`: `install → analyze → build → package → deploy → notify`, image di-pin by digest, `tags: server5`, `resource_group: production-deploy`, `retry`, health check di server, dan notifikasi Telegram yang graceful-skip bila variabel tidak ada. Khusus Flutter: `pub get`, `flutter analyze`, `flutter build web`, lalu image Docker berisi static build yang dilayani Nginx internal.
 
 Deploy target: LXC via SSH + `docker compose pull/up`. Frontend dilayani container Nginx internal di port 8080; reverse proxy publik ada di LXC lain.
 
@@ -8,58 +8,45 @@ Konfigurasi backend (Supabase self-hosted) sudah ditanam di `lib/core/config/sup
 
 ## Variabel GitLab CI/CD
 
-Buat di **Settings → CI/CD → Variables**. Satu variabel utama untuk seluruh konfigurasi deploy:
+Buat di **Settings → CI/CD → Variables → Add variable**. Nama variabel sengaja disamakan dengan pola `umrahqu-marketplace` agar mudah dikelola tim.
 
-| Variable | Type | Masked | Protected | Keterangan |
+| Key | Type | Masked | Protected | Isi |
 |---|---|---|---|---|
-| `DEPLOY_CONFIG_B64` | Variable | ✅ | ✅ | Base64 dari JSON berisi kredensial registry, SSH, dan alamat LXC |
+| `DEPLOY_PATH` | Variable | — | ✅ | `/opt/jurnalmengajar` (folder berisi `docker-compose.yml` di LXC) |
+| `DEPLOY_SSH_KEY` | **File** | — | ✅ | Private key SSH mentah (multiline), bukan base64 |
+| `DEPLOY_KNOWN_HOSTS` | **File** | — | ✅ | Output `ssh-keyscan -H <ip-lxc>` |
+| `LXC_HOST` | Variable | — | ✅ | IP/host LXC tujuan, mis. `10.10.0.11` |
+| `REGISTRY_USER` | Variable | ✅ | ✅ | User registry `registry.ubig.web.id` |
+| `REGISTRY_PASSWORD` | Variable | ✅ | ✅ | Password/token registry |
+| `TELEGRAM_BOT_TOKEN` | Variable | ✅ | ✅ | Opsional; kosong → notify skip |
+| `TELEGRAM_CHAT_ID` | Variable | ✅ | ✅ | Opsional; kosong → notify skip |
 
-Isi JSON sebelum di-base64:
+`LXC_USER` tidak perlu dibuat: default `root` sudah ditetapkan di `.gitlab-ci.yml`. Ubah nilai `LXC_USER` di YAML bila user SSH Anda bukan `root`.
 
-```json
-{
-  "registry_user": "ci-deploy",
-  "registry_password": "...",
-  "ssh_private_key_b64": "...",
-  "lxc_host": "10.10.0.11",
-  "lxc_user": "root",
-  "lxc_path": "/opt/jurnalmengajar"
-}
-```
+`DEPLOY_SSH_KEY` dan `DEPLOY_KNOWN_HOSTS` bertype **File**: GitLab menyimpan isinya ke file temporary dan variable berisi *path* file tersebut. Pipeline menyalin keduanya ke `~/.ssh/deploy_key` dan `~/.ssh/known_hosts`. Karena File variable tidak bisa di-mask isinya, centang **Protected** dan jangan pernah mencetak isinya di job.
 
-Buat isinya:
+`main` harus protected branch agar variabel Protected tersedia.
+
+## Cara mengisi variabel File
 
 ```sh
-base64 -w0 deploy.json
+# DEPLOY_SSH_KEY → tempel seluruh isi ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519
+
+# DEPLOY_KNOWN_HOSTS → tempel output ini
+ssh-keyscan -H 10.10.0.11
 ```
 
-Lalu tempel output ke `DEPLOY_CONFIG_B64` dan hapus `deploy.json`. Variabel ini dipakai oleh job `package`, `deploy`, dan `notify` lewat anchor `.deploy_config`. Job `install`, `analyze`, dan `build` tidak memerlukannya.
-
-### Variabel opsional notifikasi
-
-| Variable | Keterangan |
-|---|---|
-| `TELEGRAM_BOT_TOKEN` | Token bot Telegram |
-| `TELEGRAM_CHAT_ID` | Chat/channel tujuan |
-
-Keduanya masked + protected. Bila kosong, job notify tetap sukses dan mencetak `Telegram vars unset, skipping notification`.
-
-### Runner
-
-Semua job memakai tag runner `server5` (sama seperti repo referensi). Pastikan runner tersebut privileged + mendukung `docker:27-dind` untuk job `package`.
-
-`main` harus protected branch bila variabel dicentang *Protect*.
+Di GitLab, pilih **Type: File** sebelum menyimpan. Jangan base64-kan; pipeline tidak melakukan decode untuk kedua variabel ini.
 
 ## Alur job
 
 - `install` — `flutter pub get` dengan `PUB_CACHE` di-cache menurut `pubspec.lock`.
-- `analyze` — `flutter analyze` sebagai gate; gagal menghentikan pipeline.
-- `build` — `flutter build web --release --base-href=/`, validasi `index.html`, `main.dart.js`, `manifest.json`, `flutter_bootstrap.js`, artifact disimpan 1 jam.
-- `package` — parsing `DEPLOY_CONFIG_B64`, login registry, `docker build` dari `jurnalmengajar/Dockerfile`, push tag `$CI_COMMIT_SHORT_SHA` dan `latest`.
-- `deploy` — parsing config, SSH key dari base64, `ssh` check, `docker compose pull/up` di LXC, health check `manifest.json` dan `/` pada port 8080 dengan 12 retry × 5 detik; bila gagal, tampilkan `docker compose ps` + logs dan job gagal.
-- `notify-failure` / `notify-success` — kirim hasil deploy ke Telegram bila variabel tersedia.
-
-Tag image: `latest` + `$CI_COMMIT_SHORT_SHA` (atau nama tag git). Pipeline berjalan pada branch `main`.
+- `analyze` — `flutter analyze` sebagai gate.
+- `build` — `flutter build web --release --base-href=/`, validasi `index.html`, `main.dart.js`, `manifest.json`, `flutter_bootstrap.js`; artifact 1 jam.
+- `package` — login registry dengan `REGISTRY_USER`/`REGISTRY_PASSWORD`, build Dockerfile, push `$CI_COMMIT_SHORT_SHA` + `latest`.
+- `deploy` — salin SSH key & known_hosts dari File variable, SSH check, `docker compose pull/up` di `$DEPLOY_PATH`, health check `manifest.json` dan `/` di port 8080 (12×5 detik); gagal → tampilkan `docker compose ps` + logs.
+- `notify-failure` / `notify-success` — kirim hasil ke Telegram bila token & chat ID tersedia.
 
 ## Penyiapan LXC (sekali)
 
@@ -73,14 +60,13 @@ docker compose up -d
 docker compose ps
 ```
 
-Container listen `0.0.0.0:8080` → Nginx di LXC lain melakukan `proxy_pass http://<IP-LXC>:8080;`.
-
-Reverse proxy harus meneruskan header:
+Container listen `0.0.0.0:8080` → Nginx di LXC lain:
 
 ```nginx
 proxy_set_header Host $host;
 proxy_set_header X-Forwarded-Proto $scheme;
 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_pass http://<IP-LXC>:8080;
 ```
 
 ## Konfigurasi eksternal
@@ -89,12 +75,11 @@ proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
    - Site URL = `https://<domain>`
    - Redirect URLs = `https://<domain>/`, `https://<domain>/**`, `https://<domain>/login-callback`, `https://<domain>/reset-password`, `https://<domain>/callback.html`
    - CORS origins memuat `https://<domain>`
-   - Provider Google aktif bila tombol login Google dipakai
-2. Google Cloud OAuth client (bila login Google dipakai):
+2. Google Cloud OAuth (bila login Google dipakai):
    - Authorized JavaScript origins = `https://<domain>`
    - Authorized redirect URIs = `https://supabase-jurnal.ubigdev.com/auth/v1/callback`
 
-Login Google, WA Nobox, dan FCM memakai konfigurasi yang sudah ada di source/Supabase; pipeline tidak menyuntikkan `--dart-define`.
+Pipeline tidak menyuntikkan `--dart-define`; konfigurasi aplikasi tetap dari `supabase_config.dart`.
 
 ## Verifikasi
 
@@ -104,20 +89,10 @@ curl -fsS http://<IP-LXC>:8080/
 curl -i  http://<IP-LXC>:8080/login | head -5
 ```
 
-Di browser:
-- `/` → splash/login
-- refresh di `/login`, `/reset-password` tetap 200 (SPA fallback)
-- login email, login Google (bila diaktifkan)
-- buat jurnal + export PDF/Excel
-- notifikasi WA Nobox via config sekolah/Edge Function
-
 ## Rollback
-
-Ubah `IMAGE_TAG` di `.env` ke SHA lama lalu:
 
 ```sh
 cd /opt/jurnalmengajar
+# ubah IMAGE_TAG di .env ke SHA lama
 docker compose pull && docker compose up -d
 ```
-
-Atau jalankan ulang pipeline lama lewat **Run pipeline → tag/sha sebelumnya**.
