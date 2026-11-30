@@ -23,7 +23,7 @@ Buat di **Settings → CI/CD → Variables → Add variable**. Nama variabel sen
 
 `LXC_USER` tidak perlu dibuat: default `root` sudah ditetapkan di `.gitlab-ci.yml`. Ubah nilai `LXC_USER` di YAML bila user SSH Anda bukan `root`.
 
-`DEPLOY_SSH_KEY` dan `DEPLOY_KNOWN_HOSTS` bertype **File**: GitLab menyimpan isinya ke file temporary dan variable berisi *path* file tersebut. Pipeline menyalin keduanya ke `~/.ssh/deploy_key` dan `~/.ssh/known_hosts`. Karena File variable tidak bisa di-mask isinya, centang **Protected** dan jangan pernah mencetak isinya di job.
+`DEPLOY_SSH_KEY` bertype **File**: GitLab menyimpan isinya ke file temporary dan variable berisi *path* file tersebut. Pipeline menyalin key ke `~/.ssh/deploy_key`, menambah newline akhir bila terpotong, lalu memvalidasi dengan `ssh-keygen`. `DEPLOY_KNOWN_HOSTS` tidak dipakai lagi (host key di-refresh via `ssh-keyscan`). Karena File variable tidak bisa di-mask isinya, centang **Protected** dan jangan pernah mencetak isinya di job.
 
 `main` harus protected branch agar variabel Protected tersedia.
 
@@ -37,7 +37,7 @@ cat ~/.ssh/id_ed25519
 ssh-keyscan -H 10.10.0.11
 ```
 
-Di GitLab, pilih **Type: File** sebelum menyimpan. Jangan base64-kan; pipeline tidak melakukan decode untuk kedua variabel ini.
+Di GitLab, pilih **Type: File** sebelum menyimpan. Jangan base64-kan. Pastikan baris terakhir private key diakhiri newline (Enter setelah `-----END OPENSSH PRIVATE KEY-----`) — pipeline juga menambahkannya otomatis kalau terpotong.
 
 ## Alur job
 

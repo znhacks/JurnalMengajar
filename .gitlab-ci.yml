@@ -134,12 +134,21 @@ deploy:
         fi
       fi
     - sed -i 's/\r$//' ~/.ssh/deploy_key
+    - |
+      if [ -n "$(tail -c 1 ~/.ssh/deploy_key)" ]; then
+        printf '\n' >> ~/.ssh/deploy_key
+      fi
     - chmod 600 ~/.ssh/deploy_key
     - |
       if ! ssh-keygen -y -f ~/.ssh/deploy_key -P '' >/dev/null 2>&1; then
         echo 'ERROR: DEPLOY_SSH_KEY is not a valid unencrypted OpenSSH private key.'
-        echo 'Fill it with the raw content of ~/.ssh/id_ed25519 (-----BEGIN OPENSSH PRIVATE KEY----- ... -----END OPENSSH PRIVATE KEY-----).'
-        echo 'Do NOT paste a public key, a fingerprint line, or a base64 string without setting it as base64 content.'
+        echo "Bytes: $(wc -c < ~/.ssh/deploy_key)"
+        echo "First line: $(head -n 1 ~/.ssh/deploy_key)"
+        echo "Last line: $(tail -n 1 ~/.ssh/deploy_key)"
+        echo 'Expected first line: -----BEGIN OPENSSH PRIVATE KEY-----'
+        echo 'Expected last line:  -----END OPENSSH PRIVATE KEY-----'
+        echo 'Fill the File variable with the raw content of ~/.ssh/id_ed25519, including a final newline.'
+        echo 'Do NOT paste a public key, a fingerprint line, or a base64 string.'
         exit 1
       fi
     - rm -f ~/.ssh/known_hosts
