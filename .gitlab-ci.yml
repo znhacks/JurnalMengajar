@@ -9,6 +9,7 @@ stages:
 variables:
   FLUTTER_IMAGE: "jfxs/flutter:3.47.9-003"
   DOCKER_IMAGE: "docker:27@sha256:aa3df78ecf320f5fafdce71c659f1629e96e9de0968305fe1de670e0ca9176ce"
+  DIND_IMAGE: "docker:27-dind@sha256:f649ef046008ca7f926a2571c32b0ac22e5c59eb61b959617f9acc2a4c638cf5"
   ALPINE_IMAGE: "alpine:3.22@sha256:365499d9dccb7c8cfaffef995a6c382e71174585e0556f6476ead1c5971c39fb"
   REGISTRY_IMAGE: "registry.ubig.web.id/ubig2026/jurnalmengajar/jurnal-mengajar-flutter"
   LXC_USER: "root"
@@ -71,13 +72,16 @@ build:
 package:
   stage: package
   image: $DOCKER_IMAGE
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
   services:
-    - name: docker:27-dind
-      alias: docker
+    - name: $DIND_IMAGE
   needs:
     - job: build
       artifacts: true
   before_script:
+    - docker info --format '{{.ServerVersion}}'
     - echo "$REGISTRY_PASSWORD" | docker login -u "$REGISTRY_USER" --password-stdin registry.ubig.web.id
   script:
     - export IMAGE_TAG="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
