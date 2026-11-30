@@ -167,13 +167,26 @@ deploy:
         'bash -s' <<'ENDSSH'
       set -e
       echo "Deploy path: $DEPLOY_PATH"
-      if [ ! -f "$DEPLOY_PATH/docker-compose.yml" ]; then
-        echo "ERROR: docker-compose.yml not found at $DEPLOY_PATH"
-        echo "Copy docker-compose.yml from the repo to $DEPLOY_PATH on the LXC (one-time setup)."
-        exit 1
-      fi
       mkdir -p "$DEPLOY_PATH"
       cd "$DEPLOY_PATH"
+      if [ ! -f docker-compose.yml ]; then
+        echo "docker-compose.yml not found, creating it from CI template..."
+        cat > docker-compose.yml <<'COMPOSE'
+      services:
+        jurnalmengajar:
+          image: ${REGISTRY_IMAGE:-registry.ubig.web.id/ubig2026/jurnalmengajar/jurnal-mengajar-flutter}:${IMAGE_TAG:-latest}
+          container_name: jurnalmengajar-web
+          restart: unless-stopped
+          ports:
+            - "8080:80"
+          healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/manifest.json"]
+            interval: 30s
+            timeout: 3s
+            retries: 3
+            start_period: 10s
+      COMPOSE
+      fi
       printf '%s' "$REGISTRY_PASSWORD" | docker login registry.ubig.web.id -u "$REGISTRY_USER" --password-stdin
       printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG" > .env
       docker compose pull

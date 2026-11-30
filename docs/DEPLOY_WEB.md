@@ -50,13 +50,12 @@ Di GitLab, pilih **Type: File** sebelum menyimpan. Jangan base64-kan. Pastikan b
 
 ## Penyiapan LXC (sekali)
 
+Tidak perlu manual. Job `deploy` otomatis membuat `$DEPLOY_PATH` dan menulis `docker-compose.yml` bila belum ada. Pastikan variabel `DEPLOY_PATH` di GitLab menunjuk folder yang diinginkan (misalnya `/opt/jurnalmengajar`).
+
+Verifikasi manual bila perlu:
+
 ```sh
-mkdir -p /opt/jurnalmengajar
 cd /opt/jurnalmengajar
-# salin docker-compose.yml dari repo ini
-docker login registry.ubig.web.id
-docker compose pull
-docker compose up -d
 docker compose ps
 ```
 
