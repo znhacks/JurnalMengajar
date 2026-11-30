@@ -37,6 +37,7 @@ import '../../screens/admin/teacher_statistics_screen.dart';
 import '../../screens/admin/class_attendance_recap_screen.dart';
 import '../../screens/auth/school_expired_screen.dart';
 import '../../screens/auth/no_school_screen.dart';
+import '../../screens/verify_document_screen.dart';
 import '../../widgets/swipe_back_wrapper.dart';
 import '../../widgets/desktop_sidebar_shell.dart';
 
@@ -81,6 +82,9 @@ class AppRouter {
       initialLocation: '/',
       refreshListenable: authProvider,
       redirect: (context, state) {
+        if (state.matchedLocation.startsWith('/verify')) {
+          return null;
+        }
         final isInitialized = authProvider.initialized;
         final isLoggedIn = authProvider.isAuthenticated;
         final isSplash = state.matchedLocation == '/splash';
@@ -184,6 +188,16 @@ class AppRouter {
           path: '/',
           pageBuilder: (context, state) =>
               _buildCustomTransition(context, state, const SplashScreen()),
+        ),
+        GoRoute(
+          path: '/verify/:token',
+          pageBuilder: (context, state) => _buildCustomTransition(
+            context,
+            state,
+            VerifyDocumentScreen(
+              token: state.pathParameters['token'] ?? '',
+            ),
+          ),
         ),
         GoRoute(
           path: '/login-callback',

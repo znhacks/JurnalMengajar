@@ -10,7 +10,9 @@ import '../models/subject_model.dart';
 import '../models/school_model.dart';
 import '../models/schedule_model.dart';
 import '../models/class_attendance_recap_model.dart';
+import '../core/config/app_links_config.dart';
 import '../core/utils/helper.dart';
+import 'report_verification_service.dart';
 
 class JournalPdfService {
   static Future<pw.ImageProvider?> _loadSchoolLogo(
@@ -81,6 +83,25 @@ class JournalPdfService {
       (sum, j) => sum + j.permissionCount,
     );
     final totalAlpha = journals.fold<int>(0, (sum, j) => sum + j.alphaCount);
+    final effectiveSupervisor =
+        (supervisorName != null && supervisorName.isNotEmpty)
+        ? supervisorName
+        : (school?.supervisorName ?? school?.headmasterName);
+    final verificationToken =
+        await ReportVerificationService.createVerification(
+          reportType: 'teacher_journal',
+          schoolId: school?.id,
+          schoolName: (school?.name != null && school!.name.isNotEmpty)
+              ? school.name
+              : schoolName,
+          teacherId: teacher.id,
+          teacherName: teacher.name,
+          signerName: effectiveSupervisor,
+          periodLabel: periodStr,
+          totalJournals: totalJournals,
+          verifiedCount: verifiedCount,
+        );
+    final qrVerifyUrl = AppLinksConfig.buildVerificationUrl(verificationToken);
 
     // Font setup using Printing Google Fonts for clean Indonesian typography
     final ttfRegular =
@@ -196,8 +217,8 @@ class JournalPdfService {
                   ? supervisorNip
                   : (school?.supervisorNip ?? school?.headmasterNip),
               printDateStr: printDateStr,
-              qrPayload:
-                  'JURNAL-MENGAJAR|${school?.npsn ?? schoolName}|${teacher.name}|$periodStr|Total:$totalJournals|Verified:$verifiedCount|Dicetak:$printDateStr',
+              qrPayload: qrVerifyUrl,
+              verificationToken: verificationToken,
               ttfBold: ttfBold,
               ttfRegular: ttfRegular,
             ),
@@ -709,6 +730,7 @@ class JournalPdfService {
     String? supervisorNip,
     required String printDateStr,
     String? qrPayload,
+    String? verificationToken,
     required pw.Font ttfBold,
     required pw.Font ttfRegular,
   }) {
@@ -782,7 +804,9 @@ class JournalPdfService {
                   ),
                 ),
                 pw.Text(
-                  'Terverifikasi Sistem',
+                  verificationToken != null
+                      ? 'Scan / Kode: $verificationToken'
+                      : 'Terverifikasi Sistem',
                   style: pw.TextStyle(
                     font: ttfRegular,
                     fontSize: 6.5,
@@ -1162,8 +1186,20 @@ class JournalPdfService {
       ];
     }).toList();
 
-    final qrPayload =
-        'REKAP-ADMIN|${school?.npsn ?? schoolName}|$filterLabel|$periodStr|Total:$totalJournals|Verified:$verifiedCount|Dicetak:$printDateStr';
+    final verificationToken =
+        await ReportVerificationService.createVerification(
+          reportType: 'admin_recap',
+          schoolId: school?.id,
+          schoolName: (school?.name != null && school!.name.isNotEmpty)
+              ? school.name
+              : schoolName,
+          signerName: school?.headmasterName ?? school?.supervisorName,
+          periodLabel: periodStr,
+          totalJournals: totalJournals,
+          verifiedCount: verifiedCount,
+          filterLabel: filterLabel,
+        );
+    final qrPayload = AppLinksConfig.buildVerificationUrl(verificationToken);
 
     pdf.addPage(
       pw.MultiPage(
