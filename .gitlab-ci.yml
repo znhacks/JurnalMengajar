@@ -34,8 +34,12 @@ install:
   script:
     - cd jurnalmengajar
     - flutter config --no-analytics
-    - flutter pub get
+    - flutter pub get --no-offline
     - test -f pubspec.lock
+  artifacts:
+    paths:
+      - jurnalmengajar/.dart_tool/package_config.json
+    expire_in: 1 hour
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
@@ -44,21 +48,30 @@ analyze:
   image: $FLUTTER_IMAGE
   needs:
     - job: install
+      artifacts: true
   script:
     - cd jurnalmengajar
-    - flutter analyze
+    - flutter analyze --no-pub
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
 build:
   stage: build
   image: $FLUTTER_IMAGE
+  timeout: 45m
+  retry:
+    max: 1
+    when:
+      - stuck_or_timeout_failure
+      - runner_system_failure
   needs:
     - job: install
     - job: analyze
   script:
     - cd jurnalmengajar
-    - flutter build web --release --base-href=/
+    - echo "=== Flutter web build ($(date -u +%H:%M:%S) UTC) ==="
+    - time flutter build web --release --base-href=/ --no-pub --no-wasm-dry-run
+    - echo "=== Build selesai ($(date -u +%H:%M:%S) UTC) ==="
     - test -f build/web/index.html
     - test -f build/web/main.dart.js
     - test -f build/web/manifest.json
