@@ -21,18 +21,6 @@ default:
     - server5
   interruptible: true
 
-.flutter_image: &flutter_image
-  name: $FLUTTER_IMAGE
-  pull_policy: if-not-present
-
-.docker_image: &docker_image
-  name: $DOCKER_IMAGE
-  pull_policy: if-not-present
-
-.alpine_image: &alpine_image
-  name: $ALPINE_IMAGE
-  pull_policy: if-not-present
-
 cache:
   key:
     files:
@@ -42,7 +30,7 @@ cache:
 
 install:
   stage: install
-  image: *flutter_image
+  image: $FLUTTER_IMAGE
   script:
     - cd jurnalmengajar
     - flutter config --no-analytics
@@ -53,7 +41,7 @@ install:
 
 analyze:
   stage: analyze
-  image: *flutter_image
+  image: $FLUTTER_IMAGE
   needs:
     - job: install
   script:
@@ -64,7 +52,7 @@ analyze:
 
 build:
   stage: build
-  image: *flutter_image
+  image: $FLUTTER_IMAGE
   needs:
     - job: install
     - job: analyze
@@ -85,13 +73,12 @@ build:
 
 package:
   stage: package
-  image: *docker_image
+  image: $DOCKER_IMAGE
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
   services:
     - name: $DIND_IMAGE
-      pull_policy: if-not-present
   needs:
     - job: build
       artifacts: true
@@ -111,7 +98,7 @@ package:
 
 deploy:
   stage: deploy
-  image: *alpine_image
+  image: $ALPINE_IMAGE
   interruptible: false
   resource_group: production-deploy
   timeout: 30m
@@ -182,7 +169,7 @@ deploy:
 
 .notify-base:
   stage: notify
-  image: *alpine_image
+  image: $ALPINE_IMAGE
   before_script:
     - apk add --no-cache curl
   rules:
