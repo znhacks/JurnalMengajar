@@ -12,6 +12,29 @@ class NetworkResilience {
   /// Default timeout untuk request write/mutasi (insert, update, delete)
   static const Duration defaultMutationTimeout = Duration(seconds: 10);
 
+  /// Pesan ramah saat server / database sedang down (5xx / Bad Gateway)
+  static const String serverDownMessage =
+      'Server sedang down atau dalam perbaikan. Silakan coba lagi beberapa saat lagi.';
+
+  /// Mendeteksi error akibat server backend/proxy sedang down (502, 503, 504, dll.)
+  static bool isServerDownError(Object e) {
+    final errStr = e.toString().toLowerCase();
+    return errStr.contains('502') ||
+        errStr.contains('503') ||
+        errStr.contains('504') ||
+        errStr.contains('520') ||
+        errStr.contains('521') ||
+        errStr.contains('522') ||
+        errStr.contains('523') ||
+        errStr.contains('524') ||
+        errStr.contains('bad gateway') ||
+        errStr.contains('service unavailable') ||
+        errStr.contains('gateway timeout') ||
+        errStr.contains('internal server error') ||
+        errStr.contains('<!doctype html') ||
+        errStr.contains('<html');
+  }
+
   /// Eksekusi [networkTask] dengan batasan [timeout].
   /// Jika terjadi Timeout atau SocketException (sinyal sangat lemah/hilang),
   /// panggil [fallback] jika tersedia alih-alih melempar exception yang merusak UI.
@@ -54,10 +77,7 @@ class NetworkResilience {
           errStr.contains('connection closed') ||
           errStr.contains('timeoutexception') ||
           errStr.contains('timed out') ||
-          errStr.contains('502') ||
-          errStr.contains('503') ||
-          errStr.contains('bad gateway') ||
-          errStr.contains('service unavailable') ||
+          isServerDownError(e) ||
           errStr.contains('koneksi internet sangat lambat');
 
       if (isNetworkIssue) {

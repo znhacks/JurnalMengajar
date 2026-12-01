@@ -2272,7 +2272,16 @@ class AuthProvider with ChangeNotifier {
   }
 
   String _cleanErrorMessage(dynamic e) {
+    if (NetworkResilience.isServerDownError(e)) {
+      return NetworkResilience.serverDownMessage;
+    }
+
     final errorString = e.toString().toLowerCase();
+
+    if (errorString.contains('timeoutexception') ||
+        errorString.contains('timed out')) {
+      return 'Koneksi ke server lambat atau timeout. Silakan coba lagi nanti.';
+    }
 
     // Deteksi error koneksi internet / jaringan
     if (errorString.contains('socketexception') ||
