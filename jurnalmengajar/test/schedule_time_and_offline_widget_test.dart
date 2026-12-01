@@ -106,16 +106,23 @@ void main() {
       expect(find.text('Koneksi Terputus'), findsNothing);
 
       // Simulasi: Perangkat kehilangan koneksi internet (masuk mode offline)
+      OfflineIndicatorWrapper.resetDialogCooldownForTest();
       connectivity.reportOffline();
       await tester.pump();
       await tester.pumpAndSettle();
 
-      // 1. Verifikasi Banner Peringatan di atas layar muncul
+      // 1. Verifikasi Banner Peringatan di atas layar langsung muncul, pop-up menunggu debounce
       expect(find.textContaining('Mode Offline'), findsOneWidget);
       expect(
         find.text('Mode Offline • Aplikasi mungkin tidak berjalan optimal'),
         findsOneWidget,
       );
+      expect(find.text('Koneksi Terputus'), findsNothing);
+
+      // Tunggu melewati jeda debounce (6 detik) -> Pop-up dialog muncul
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
       // Tombol "Coba Lagi" muncul pada banner dan pop-up dialog (total 2)
       expect(find.text('Coba Lagi'), findsNWidgets(2));
 

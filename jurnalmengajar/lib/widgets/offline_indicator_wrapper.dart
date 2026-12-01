@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,15 +15,25 @@ class OfflineIndicatorWrapper extends StatefulWidget {
 
   const OfflineIndicatorWrapper({super.key, required this.child});
 
+  @visibleForTesting
+  static void resetDialogCooldownForTest() {
+    _OfflineIndicatorWrapperState._lastDialogShownAt = null;
+    _OfflineIndicatorWrapperState._isDialogOpen = false;
+  }
+
   @override
   State<OfflineIndicatorWrapper> createState() =>
       _OfflineIndicatorWrapperState();
 }
 
 class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
+  static const Duration _dialogDebounce = Duration(seconds: 6);
+  static const Duration _dialogCooldown = Duration(minutes: 3);
   static bool _isDialogOpen = false;
+  static DateTime? _lastDialogShownAt;
   final ConnectivityService _connectivity = ConnectivityService.instance;
   bool _dialogShownForCurrentOfflineSession = false;
+  Timer? _offlineDialogTimer;
 
   @override
   void initState() {
@@ -33,6 +44,7 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
 
   @override
   void dispose() {
+    _offlineDialogTimer?.cancel();
     _connectivity.removeListener(_handleConnectivityChange);
     SyncQueueService.instance.removeListener(_handleSyncQueueChange);
     super.dispose();
@@ -46,13 +58,22 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
     if (!mounted) return;
 
     if (_connectivity.isOffline) {
-      if (!_dialogShownForCurrentOfflineSession) {
-        _dialogShownForCurrentOfflineSession = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
+      final inCooldown = _lastDialogShownAt != null &&
+          DateTime.now().difference(_lastDialogShownAt!) < _dialogCooldown;
+      if (!_dialogShownForCurrentOfflineSession &&
+          !_isDialogOpen &&
+          !inCooldown &&
+          (_offlineDialogTimer == null || !_offlineDialogTimer!.isActive)) {
+        _offlineDialogTimer = Timer(_dialogDebounce, () {
+          if (!mounted || !_connectivity.isOffline || _isDialogOpen) return;
+          _dialogShownForCurrentOfflineSession = true;
+          _lastDialogShownAt = DateTime.now();
           _showOfflineDialog();
         });
       }
     } else {
+      _offlineDialogTimer?.cancel();
+      _offlineDialogTimer = null;
       _dialogShownForCurrentOfflineSession = false;
       final repo = SyncQueueService.instance.registeredRepository;
       if (repo != null && SyncQueueService.instance.hasPendingItems) {
