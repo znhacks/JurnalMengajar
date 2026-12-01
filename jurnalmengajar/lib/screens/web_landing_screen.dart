@@ -174,7 +174,7 @@ class WebLandingScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                'Dokumentasikan materi pembelajaran, Tujuan Pembelajaran, kehadiran siswa, serta pantau jadwal dalam "Jurnal Mengajar".',
+                                'Dokumentasikan materi, tujuan pembelajaran, kehadiran siswa, serta pantau jadwal anda.',
                                 style: GoogleFonts.hankenGrotesk(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500,
@@ -202,7 +202,10 @@ class WebLandingScreen extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                     ),
-                                    icon: const Icon(Icons.login_rounded, size: 18),
+                                    icon: const Icon(
+                                      Icons.login_rounded,
+                                      size: 18,
+                                    ),
                                     label: Text(
                                       'Masuk ke Web',
                                       style: GoogleFonts.hankenGrotesk(
