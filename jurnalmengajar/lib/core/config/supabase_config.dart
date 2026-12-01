@@ -5,7 +5,7 @@ enum SupabaseEnvironment {
   /// Supabase Cloud Resmi / Lama (https://egcxjuudphnbjwqhhbra.supabase.co)
   cloudLegacy,
 
-  /// Supabase Self-Hosted UBIG (https://supabase-jurnal.ubigdev.com)
+  /// Supabase Self-Hosted UBIG (https://db.jurnalmengajar.com)
   selfHostedUbig,
 }
 
@@ -26,7 +26,7 @@ class SupabaseConfig {
   // --------------------------------------------------------------------------
   // 2. Supabase Self-Hosted UBIG
   // --------------------------------------------------------------------------
-  static const String selfHostedUrl = 'https://supabase-jurnal.ubigdev.com';
+  static const String selfHostedUrl = 'https://db.jurnalmengajar.com';
   static const String selfHostedPublishableKey =
       'sb_publishable_zkT8Drvu9-q7ZKMOSm1flF_JKtqwXwG';
 
@@ -51,7 +51,7 @@ class SupabaseConfig {
   /// Label nama server aktif untuk logging / info
   static String get activeEnvironmentName =>
       activeEnv == SupabaseEnvironment.selfHostedUbig
-          ? 'UBIG Self-Hosted (https://supabase-jurnal.ubigdev.com)'
+          ? 'UBIG Self-Hosted (https://db.jurnalmengajar.com)'
           : 'Supabase Cloud Legacy (https://egcxjuudphnbjwqhhbra.supabase.co)';
 }
 
