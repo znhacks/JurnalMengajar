@@ -53,12 +53,20 @@ analyze:
 build:
   stage: build
   image: $FLUTTER_IMAGE
+  timeout: 45m
+  retry:
+    max: 1
+    when:
+      - stuck_or_timeout_failure
+      - runner_system_failure
   needs:
     - job: install
     - job: analyze
   script:
     - cd jurnalmengajar
-    - flutter build web --release --base-href=/
+    - echo "=== Flutter web build ($(date -u +%H:%M:%S) UTC) ==="
+    - time flutter build web --release --base-href=/ --no-wasm-dry-run
+    - echo "=== Build selesai ($(date -u +%H:%M:%S) UTC) ==="
     - test -f build/web/index.html
     - test -f build/web/main.dart.js
     - test -f build/web/manifest.json
@@ -111,15 +119,38 @@ deploy:
   needs:
     - job: package
   before_script:
-    - apk add --no-cache openssh-client curl bash
+    - apk add --no-cache coreutils openssh-client curl bash
     - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - |
       if [ -f "$DEPLOY_SSH_KEY" ]; then
         cp "$DEPLOY_SSH_KEY" ~/.ssh/deploy_key
       else
-        printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+        printf '%s' "$DEPLOY_SSH_KEY" | sed 's/\\n/\n/g' > ~/.ssh/deploy_key
+        if grep -qE '^[A-Za-z0-9+/=]{40,}$' ~/.ssh/deploy_key; then
+          base64 -d ~/.ssh/deploy_key > ~/.ssh/deploy_key.decoded 2>/dev/null || true
+          if [ -s ~/.ssh/deploy_key.decoded ]; then
+            mv ~/.ssh/deploy_key.decoded ~/.ssh/deploy_key
+          fi
+        fi
+      fi
+    - sed -i 's/\r$//' ~/.ssh/deploy_key
+    - |
+      if [ -n "$(tail -c 1 ~/.ssh/deploy_key)" ]; then
+        printf '\n' >> ~/.ssh/deploy_key
       fi
     - chmod 600 ~/.ssh/deploy_key
+    - |
+      if ! ssh-keygen -y -f ~/.ssh/deploy_key -P '' >/dev/null 2>&1; then
+        echo 'ERROR: DEPLOY_SSH_KEY is not a valid unencrypted OpenSSH private key.'
+        echo "Bytes: $(wc -c < ~/.ssh/deploy_key)"
+        echo "First line: $(head -n 1 ~/.ssh/deploy_key)"
+        echo "Last line: $(tail -n 1 ~/.ssh/deploy_key)"
+        echo 'Expected first line: -----BEGIN OPENSSH PRIVATE KEY-----'
+        echo 'Expected last line:  -----END OPENSSH PRIVATE KEY-----'
+        echo 'Fill the File variable with the raw content of ~/.ssh/id_ed25519, including a final newline.'
+        echo 'Do NOT paste a public key, a fingerprint line, or a base64 string.'
+        exit 1
+      fi
     - rm -f ~/.ssh/known_hosts
     - ssh-keyscan -H "$LXC_HOST" > ~/.ssh/known_hosts 2>/dev/null || true
     - chmod 644 ~/.ssh/known_hosts 2>/dev/null || true
@@ -135,8 +166,27 @@ deploy:
         IMAGE_TAG="$IMAGE_TAG" REGISTRY_USER="$REGISTRY_USER" REGISTRY_PASSWORD="$REGISTRY_PASSWORD" DEPLOY_PATH="$DEPLOY_PATH" \
         'bash -s' <<'ENDSSH'
       set -e
+      echo "Deploy path: $DEPLOY_PATH"
       mkdir -p "$DEPLOY_PATH"
       cd "$DEPLOY_PATH"
+      if [ ! -f docker-compose.yml ]; then
+        echo "docker-compose.yml not found, creating it from CI template..."
+        cat > docker-compose.yml <<'COMPOSE'
+      services:
+        jurnalmengajar:
+          image: ${REGISTRY_IMAGE:-registry.ubig.web.id/ubig2026/jurnalmengajar/jurnal-mengajar-flutter}:${IMAGE_TAG:-latest}
+          container_name: jurnalmengajar-web
+          restart: unless-stopped
+          ports:
+            - "8080:80"
+          healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/manifest.json"]
+            interval: 30s
+            timeout: 3s
+            retries: 3
+            start_period: 10s
+      COMPOSE
+      fi
       printf '%s' "$REGISTRY_PASSWORD" | docker login registry.ubig.web.id -u "$REGISTRY_USER" --password-stdin
       printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG" > .env
       docker compose pull

@@ -2191,8 +2191,9 @@ class _AdminCalendarLookup {
     final Map<String, List<ScheduleModel>> schedulesByDate = {};
     for (final s in schedules) {
       if (!s.isActive) continue;
-      if (selectedTeacherId != null && s.teacherId != selectedTeacherId)
+      if (selectedTeacherId != null && s.teacherId != selectedTeacherId) {
         continue;
+      }
       if (cleanActiveSchoolId != null && cleanActiveSchoolId.isNotEmpty) {
         final sSchoolId =
             AppHelper.parseSingleCleanSchoolId(s.schoolId) ??
