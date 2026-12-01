@@ -45,6 +45,10 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
+                    android:host="aplikasi.jurnalmengajar.com"
+                    android:pathPrefix="/verify" />
+                <data
+                    android:scheme="https"
                     android:host="jurnal-mengajar-ebcc6.web.app"
                     android:pathPrefix="/verify" />
             </intent-filter>

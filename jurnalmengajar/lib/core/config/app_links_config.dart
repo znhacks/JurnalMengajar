@@ -2,8 +2,7 @@
 /// pada QR Code verifikasi dokumen PDF.
 class AppLinksConfig {
   /// Domain web publik yang melayani halaman `/verify/:token` dan `/.well-known/assetlinks.json`.
-  /// Ubah nilai ini jika menggunakan custom domain (mis. `https://jurnal.ubigdev.com`).
-  static const String webAppBaseUrl = 'https://jurnal-mengajar-ebcc6.web.app';
+  static const String webAppBaseUrl = 'https://aplikasi.jurnalmengajar.com';
 
   /// Package name Android (sesuai `applicationId` di `android/app/build.gradle.kts`).
   static const String androidPackageName = 'com.example.jurnalmengajar';

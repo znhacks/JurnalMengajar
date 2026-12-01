@@ -347,9 +347,11 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
             borderRadius: BorderRadius.circular(24.r),
           ),
           elevation: 8,
-          child: Padding(
-            padding: EdgeInsets.all(24.w),
-            child: Column(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
@@ -467,6 +469,7 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
                   ),
                 ),
               ],
+            ),
             ),
           ),
         );
