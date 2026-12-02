@@ -3,8 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:printing/printing.dart';
-import 'package:pdf/pdf.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/class_model.dart';
 import '../../models/journal_model.dart';
@@ -21,6 +19,7 @@ import '../../services/journal_pdf_service.dart';
 import '../../services/excel_export_service.dart';
 import '../../widgets/guru_drawer.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/export_preview_screen.dart';
 
 class GuruDownloadJurnalScreen extends StatefulWidget {
   const GuruDownloadJurnalScreen({super.key});
@@ -571,90 +570,58 @@ class _GuruDownloadJurnalScreenState extends State<GuruDownloadJurnalScreen> {
                 ))
         : null;
 
+    final fileName =
+        'Laporan_Jurnal_${teacher.name.replaceAll(' ', '_')}_${DateFormat('yyyyMMdd').format(_startDate)}_${DateFormat('yyyyMMdd').format(_endDate)}.pdf';
+
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => Scaffold(
-          appBar: AppBar(
-            title: const Text('Preview', style: TextStyle(color: Colors.white)),
-            backgroundColor: AppTheme.primaryColor,
-            foregroundColor: Colors.white,
-          ),
-          body: PdfPreview(
-            build: (format) => JournalPdfService.generateJournalReportPdf(
-              teacher: teacher,
-              journals: journals,
-              startDate: _startDate,
-              endDate: _endDate,
-              classes: classes,
-              subjects: subjects,
-              school: selectedSchool ?? authProvider.activeSchool,
-              supervisorName: selectedSchool?.supervisorName ?? authProvider.activeSchool?.supervisorName,
-              supervisorNip: selectedSchool?.supervisorNip ?? authProvider.activeSchool?.supervisorNip,
-              statusFilter: _selectedStatus,
-              selectedClassName: selectedClassName,
-              selectedSubjectName: selectedSubjectName,
-              schoolName:
-                  selectedSchool?.name ??
-                  (_schoolNameController.text.trim().isNotEmpty
-                      ? _schoolNameController.text.trim()
-                      : authProvider.activeSchoolName),
-              schedules: scheduleProvider.cachedTeacherSchedules,
-            ),
-            pdfFileName:
-                'Laporan_Jurnal_${teacher.name.replaceAll(' ', '_')}_${DateFormat('yyyyMMdd').format(_startDate)}_${DateFormat('yyyyMMdd').format(_endDate)}.pdf',
-            canChangeOrientation: false,
-            canChangePageFormat: false,
-            canDebug: false,
-            initialPageFormat: PdfPageFormat.a4.landscape,
+        builder: (context) => PdfExportPreviewScreen(
+          title: 'Preview Laporan PDF',
+          fileName: fileName,
+          buildPdf: () => JournalPdfService.generateJournalReportPdf(
+            teacher: teacher,
+            journals: journals,
+            startDate: _startDate,
+            endDate: _endDate,
+            classes: classes,
+            subjects: subjects,
+            school: selectedSchool ?? authProvider.activeSchool,
+            supervisorName:
+                selectedSchool?.supervisorName ??
+                authProvider.activeSchool?.supervisorName,
+            supervisorNip:
+                selectedSchool?.supervisorNip ??
+                authProvider.activeSchool?.supervisorNip,
+            statusFilter: _selectedStatus,
+            selectedClassName: selectedClassName,
+            selectedSubjectName: selectedSubjectName,
+            schoolName:
+                selectedSchool?.name ??
+                (_schoolNameController.text.trim().isNotEmpty
+                    ? _schoolNameController.text.trim()
+                    : authProvider.activeSchoolName),
+            schedules: scheduleProvider.cachedTeacherSchedules,
           ),
         ),
       ),
     );
   }
 
-  Future<void> _directDownloadOrPrint(
+  Future<void> _exportToExcel(
     TeacherModel teacher,
     List<JournalModel> journals,
-    List<ClassModel> classes,
-    List<SubjectModel> subjects,
     MasterDataProvider masterProvider,
     AuthProvider authProvider,
   ) async {
-    final scheduleProvider = Provider.of<ScheduleProvider>(
-      context,
-      listen: false,
-    );
     if (journals.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Tidak ada data jurnal yang sesuai dengan filter terpilih.',
-          ),
-          backgroundColor: Colors.orange,
-        ),
+      AppHelper.showSnackBar(
+        context,
+        'Tidak ada data jurnal yang sesuai dengan filter terpilih.',
+        isError: true,
       );
       return;
     }
-
-    final selectedClassName = _selectedClassId != null
-        ? classes
-              .firstWhere(
-                (c) => c.id == _selectedClassId,
-                orElse: () =>
-                    ClassModel(id: '', periodId: '', name: '', studentCount: 0),
-              )
-              .name
-        : null;
-
-    final selectedSubjectName = _selectedSubjectId != null
-        ? subjects
-              .firstWhere(
-                (s) => s.id == _selectedSubjectId,
-                orElse: () => SubjectModel(id: '', name: '', isActive: true),
-              )
-              .name
-        : null;
 
     final selectedSchool = _selectedSchoolId != null
         ? (_selectedSchoolId == authProvider.activeSchoolId
@@ -668,102 +635,34 @@ class _GuruDownloadJurnalScreenState extends State<GuruDownloadJurnalScreen> {
                 ))
         : null;
 
-    final pdfBytes = await JournalPdfService.generateJournalReportPdf(
-      teacher: teacher,
+    final schoolName =
+        selectedSchool?.name ??
+        (_schoolNameController.text.trim().isNotEmpty
+            ? _schoolNameController.text.trim()
+            : authProvider.activeSchoolName);
+
+    final preview = ExcelExportService.buildJournalsPreviewData(
       journals: journals,
-      startDate: _startDate,
-      endDate: _endDate,
-      classes: classes,
-      subjects: subjects,
-      school: selectedSchool ?? authProvider.activeSchool,
-      supervisorName: selectedSchool?.supervisorName ?? authProvider.activeSchool?.supervisorName,
-      supervisorNip: selectedSchool?.supervisorNip ?? authProvider.activeSchool?.supervisorNip,
-      statusFilter: _selectedStatus,
-      selectedClassName: selectedClassName,
-      selectedSubjectName: selectedSubjectName,
-      schoolName:
-          selectedSchool?.name ??
-          (_schoolNameController.text.trim().isNotEmpty
-              ? _schoolNameController.text.trim()
-              : authProvider.activeSchoolName),
-      schedules: scheduleProvider.cachedTeacherSchedules,
+      masterProvider: masterProvider,
     );
 
-    final fileName =
-        'Laporan_Jurnal_${teacher.name.replaceAll(' ', '_')}_${DateFormat('yyyyMMdd').format(_startDate)}_${DateFormat('yyyyMMdd').format(_endDate)}.pdf';
-
-    await Printing.sharePdf(bytes: pdfBytes, filename: fileName);
-  }
-
-  bool _isExportingExcel = false;
-
-  Future<void> _exportToExcel(
-    TeacherModel teacher,
-    List<JournalModel> journals,
-    MasterDataProvider masterProvider,
-    AuthProvider authProvider,
-  ) async {
-    if (_isExportingExcel) return;
-    if (journals.isEmpty) {
-      AppHelper.showSnackBar(
-        context,
-        'Tidak ada data jurnal yang sesuai dengan filter terpilih.',
-        isError: true,
-      );
-      return;
-    }
-
-    setState(() => _isExportingExcel = true);
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Mempersiapkan file Excel...'), duration: Duration(seconds: 2)),
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExcelExportPreviewScreen(
+          title: 'Preview Laporan Excel',
+          subtitle: '${teacher.name} • $schoolName',
+          headers: preview.headers,
+          rows: preview.rows,
+          onDownload: () => ExcelExportService.exportJournals(
+            journals: journals,
+            masterProvider: masterProvider,
+            schoolName: schoolName,
+            teacherNameFilter: teacher.name,
+          ),
+        ),
+      ),
     );
-
-    try {
-      final selectedSchool = _selectedSchoolId != null
-          ? (_selectedSchoolId == authProvider.activeSchoolId
-                ? authProvider.activeSchool
-                : masterProvider.schools.firstWhere(
-                    (s) => s.id == _selectedSchoolId,
-                    orElse: () => SchoolModel(
-                      id: 'default',
-                      name: _schoolNameController.text.trim(),
-                    ),
-                  ))
-          : null;
-
-      final schoolName =
-          selectedSchool?.name ??
-          (_schoolNameController.text.trim().isNotEmpty
-              ? _schoolNameController.text.trim()
-              : authProvider.activeSchoolName);
-
-      await ExcelExportService.exportJournals(
-        journals: journals,
-        masterProvider: masterProvider,
-        schoolName: schoolName,
-        teacherNameFilter: teacher.name,
-      );
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        AppHelper.showSnackBar(context, 'Data berhasil diekspor ke Excel.');
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        AppHelper.showSnackBar(
-          context,
-          'Ekspor gagal. Silakan coba lagi.',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isExportingExcel = false);
-      }
-    }
   }
 
   Future<void> _showDownloadFormatOptions(
@@ -970,7 +869,8 @@ class _GuruDownloadJurnalScreenState extends State<GuruDownloadJurnalScreen> {
     if (choice == null || !mounted) return;
 
     if (choice == 'pdf') {
-      await _directDownloadOrPrint(
+      _openPdfPreview(
+        context,
         teacher,
         journals,
         masterProvider.classes,
@@ -1645,86 +1545,39 @@ class _GuruDownloadJurnalScreenState extends State<GuruDownloadJurnalScreen> {
 
               SizedBox(height: 24.h),
 
-              // Action Buttons Row
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openPdfPreview(
-                        context,
-                        teacher,
-                        filteredJournals,
-                        masterProvider.classes,
-                        masterProvider.subjects,
-                        masterProvider,
-                        authProvider,
-                      ),
-                      icon: const Icon(Icons.remove_red_eye_rounded, size: 18),
-                      label: Text(
-                        'Preview',
-                        style: GoogleFonts.hankenGrotesk(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size(0, 48.h),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        padding: EdgeInsets.symmetric(vertical: 14.h),
-                        side: const BorderSide(
-                          color: AppTheme.primaryColor,
-                          width: 1.5,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                      ),
+              // Action Button (Unified Download -> Preview -> Download)
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => _showDownloadFormatOptions(
+                    teacher,
+                    filteredJournals,
+                    masterProvider,
+                    authProvider,
+                  ),
+                  icon: const Icon(
+                    Icons.download_rounded,
+                    size: 18,
+                    color: Colors.white,
+                  ),
+                  label: Text(
+                    'Unduh Laporan',
+                    style: GoogleFonts.hankenGrotesk(
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
                     ),
                   ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: _isExportingExcel
-                          ? null
-                          : () => _showDownloadFormatOptions(
-                              teacher,
-                              filteredJournals,
-                              masterProvider,
-                              authProvider,
-                            ),
-                      icon: _isExportingExcel
-                          ? SizedBox(
-                              width: 20.r,
-                              height: 20.r,
-                              child: const CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.download_rounded,
-                              size: 18,
-                              color: Colors.white,
-                            ),
-                      label: Text(
-                        _isExportingExcel ? 'Mengekspor...' : 'Unduh',
-                        style: GoogleFonts.hankenGrotesk(
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        minimumSize: Size(0, 48.h),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        padding: EdgeInsets.symmetric(vertical: 14.h),
-                        elevation: 2,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                      ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryColor,
+                    minimumSize: Size(0, 48.h),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: EdgeInsets.symmetric(vertical: 14.h),
+                    elevation: 2,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
-                ],
+                ),
               ),
 
               SizedBox(height: 20.h),

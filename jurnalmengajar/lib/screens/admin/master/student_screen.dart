@@ -12,6 +12,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../widgets/animated_widgets.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/excel_export_service.dart';
+import '../../../widgets/export_preview_screen.dart';
 import 'package:go_router/go_router.dart';
 import '../../../widgets/app_dialog_actions.dart';
 import '../../../widgets/app_scaffold.dart';
@@ -144,34 +145,37 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
       return;
     }
 
-    setState(() => _isExporting = true);
-    AppHelper.showSnackBar(context, 'Mempersiapkan file Excel...');
+    final schoolName = auth.activeSchoolName.isNotEmpty
+        ? auth.activeSchoolName
+        : 'Sekolah';
+    const headers = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'No. HP Ortu'];
+    final rows = students.asMap().entries.map((e) {
+      final st = e.value;
+      return <String>[
+        '${e.key + 1}',
+        st.nis ?? '-',
+        st.name,
+        className,
+        st.parentPhoneNumber ?? '-',
+      ];
+    }).toList();
 
-    try {
-      final schoolName = auth.activeSchoolName.isNotEmpty
-          ? auth.activeSchoolName
-          : 'Sekolah';
-      await ExcelExportService.exportStudents(
-        students: students,
-        className: className,
-        schoolName: schoolName,
-      );
-      if (mounted) {
-        AppHelper.showSnackBar(context, 'Data berhasil diekspor ke Excel.');
-      }
-    } catch (e) {
-      if (mounted) {
-        AppHelper.showSnackBar(
-          context,
-          'Ekspor gagal. Silakan coba lagi.',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isExporting = false);
-      }
-    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExcelExportPreviewScreen(
+          title: 'Preview Ekspor Data Siswa',
+          subtitle: 'Kelas $className • $schoolName',
+          headers: headers,
+          rows: rows,
+          onDownload: () => ExcelExportService.exportStudents(
+            students: students,
+            className: className,
+            schoolName: schoolName,
+          ),
+        ),
+      ),
+    );
   }
 
   @override

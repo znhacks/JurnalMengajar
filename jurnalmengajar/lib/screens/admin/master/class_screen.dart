@@ -12,6 +12,7 @@ import '../../../core/utils/helper.dart';
 import '../../../widgets/animated_widgets.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../services/excel_export_service.dart';
+import '../../../widgets/export_preview_screen.dart';
 import '../../../widgets/student_import_modal.dart';
 import '../../../widgets/class_import_modal.dart';
 import '../../../widgets/app_scaffold.dart';
@@ -125,28 +126,36 @@ class _MasterClassScreenState extends State<MasterClassScreen> {
       return;
     }
 
-    setState(() => _isExporting = true);
-    AppHelper.showSnackBar(context, 'Mempersiapkan file Excel...');
+    final schoolName =
+        auth.activeSchoolName.isNotEmpty ? auth.activeSchoolName : 'Sekolah';
+    const headers = ['No', 'Nama Kelas', 'Tahun Ajaran', 'Jumlah Siswa'];
+    final periodMap = {for (final p in master.periods) p.id: p.name};
+    final rows = classes.asMap().entries.map((e) {
+      final c = e.value;
+      return [
+        '${e.key + 1}',
+        c.name,
+        periodMap[c.periodId] ?? '-',
+        '${c.studentCount}',
+      ];
+    }).toList();
 
-    try {
-      final schoolName = auth.activeSchoolName.isNotEmpty ? auth.activeSchoolName : 'Sekolah';
-      await ExcelExportService.exportClasses(
-        classes: classes,
-        masterProvider: master,
-        schoolName: schoolName,
-      );
-      if (mounted) {
-        AppHelper.showSnackBar(context, 'Data berhasil diekspor ke Excel.');
-      }
-    } catch (e) {
-      if (mounted) {
-        AppHelper.showSnackBar(context, 'Ekspor gagal. Silakan coba lagi.', isError: true);
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isExporting = false);
-      }
-    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExcelExportPreviewScreen(
+          title: 'Preview Ekspor Data Kelas',
+          subtitle: 'Data Kelas • $schoolName',
+          headers: headers,
+          rows: rows,
+          onDownload: () => ExcelExportService.exportClasses(
+            classes: classes,
+            masterProvider: master,
+            schoolName: schoolName,
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _refreshData() async {

@@ -18,6 +18,7 @@ import '../../../widgets/state_widgets.dart';
 import '../../../core/utils/helper.dart';
 import '../../../core/utils/schedule_grouper.dart';
 import '../../../services/excel_export_service.dart';
+import '../../../widgets/export_preview_screen.dart';
 import '../../../widgets/app_scaffold.dart';
 import '../../../widgets/app_dialog_actions.dart';
 
@@ -1361,34 +1362,48 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
       return;
     }
 
-    setState(() => _isExporting = true);
-    AppHelper.showSnackBar(context, 'Mempersiapkan file Excel...');
+    final schoolName = auth.activeSchoolName.isNotEmpty
+        ? auth.activeSchoolName
+        : 'Sekolah';
+    const headers = [
+      'No',
+      'Tanggal',
+      'Jam Ke',
+      'Kelas',
+      'Mata Pelajaran',
+      'Guru',
+    ];
+    final classMap = {for (final c in master.classes) c.id: c.name};
+    final subjectMap = {for (final s in master.subjects) s.id: s.name};
+    final teacherMap = {for (final t in master.teachers) t.id: t.name};
+    final rows = schedules.asMap().entries.map((e) {
+      final s = e.value;
+      return [
+        '${e.key + 1}',
+        ExcelExportService.formatDate(s.date),
+        '${s.teachingHour}',
+        classMap[s.classId] ?? '-',
+        subjectMap[s.subjectId] ?? '-',
+        teacherMap[s.teacherId] ?? '-',
+      ];
+    }).toList();
 
-    try {
-      final schoolName = auth.activeSchoolName.isNotEmpty
-          ? auth.activeSchoolName
-          : 'Sekolah';
-      await ExcelExportService.exportSchedules(
-        schedules: schedules,
-        masterProvider: master,
-        schoolName: schoolName,
-      );
-      if (mounted) {
-        AppHelper.showSnackBar(context, 'Data berhasil diekspor ke Excel.');
-      }
-    } catch (e) {
-      if (mounted) {
-        AppHelper.showSnackBar(
-          context,
-          'Ekspor gagal. Silakan coba lagi.',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isExporting = false);
-      }
-    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExcelExportPreviewScreen(
+          title: 'Preview Ekspor Jadwal',
+          subtitle: 'Jadwal Mengajar • $schoolName',
+          headers: headers,
+          rows: rows,
+          onDownload: () => ExcelExportService.exportSchedules(
+            schedules: schedules,
+            masterProvider: master,
+            schoolName: schoolName,
+          ),
+        ),
+      ),
+    );
   }
 
   @override

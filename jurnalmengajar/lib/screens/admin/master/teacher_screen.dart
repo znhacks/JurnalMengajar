@@ -19,6 +19,7 @@ import '../../../core/utils/helper.dart';
 import '../../../core/utils/image_crop_helper.dart';
 import '../../../repositories/supabase_auth_repository.dart';
 import '../../../services/excel_export_service.dart';
+import '../../../widgets/export_preview_screen.dart';
 import '../../../widgets/app_dialog_actions.dart';
 import '../../../widgets/app_scaffold.dart';
 
@@ -188,18 +189,36 @@ class _MasterTeacherScreenState extends State<MasterTeacherScreen> {
         await scheduleProvider.loadAllSchedules(auth.activeSchoolId);
       }
 
-      await ExcelExportService.exportTeachers(
-        teachers: teachers,
-        schoolName: schoolName,
-        schedules: scheduleProvider.schedules,
-        masterProvider: masterProvider,
+      if (!mounted) return;
+      const headers = ['No', 'Nama Guru', 'Jabatan', 'Email', 'No. HP'];
+      final rows = teachers.asMap().entries.map((e) {
+        final t = e.value;
+        return [
+          '${e.key + 1}',
+          t.name,
+          t.position,
+          t.email,
+          t.phoneNumber,
+        ];
+      }).toList();
+
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ExcelExportPreviewScreen(
+            title: 'Preview Ekspor Data Guru',
+            subtitle: 'Data Guru • $schoolName',
+            headers: headers,
+            rows: rows,
+            onDownload: () => ExcelExportService.exportTeachers(
+              teachers: teachers,
+              schoolName: schoolName,
+              schedules: scheduleProvider.schedules,
+              masterProvider: masterProvider,
+            ),
+          ),
+        ),
       );
-      if (mounted) {
-        AppHelper.showSnackBar(
-          context,
-          'Data guru berhasil diekspor ke Excel.',
-        );
-      }
     } catch (e) {
       if (mounted) {
         AppHelper.showSnackBar(

@@ -70,6 +70,85 @@ class ExcelExportService {
       verticalAlign: VerticalAlign.Center,
     );
   }
+  /// Menghasilkan header & baris teks untuk preview sebelum ekspor Excel jurnal.
+  static ({List<String> headers, List<List<String>> rows})
+      buildJournalsPreviewData({
+    required List<JournalModel> journals,
+    required MasterDataProvider masterProvider,
+  }) {
+    const headers = [
+      'No',
+      'Tanggal',
+      'Hari',
+      'Guru',
+      'Mata Pelajaran',
+      'Kelas',
+      'Jam Ke',
+      'Tujuan Pembelajaran (TP/CP)',
+      'Materi Pembelajaran',
+      'Catatan / Kendala',
+      'Hadir',
+      'Sakit',
+      'Izin',
+      'Alpha',
+      'Status Verifikasi',
+    ];
+
+    final rows = <List<String>>[];
+    for (int i = 0; i < journals.length; i++) {
+      final j = journals[i];
+      final teacher = masterProvider.teachers.firstWhere(
+        (t) => t.id == j.teacherId,
+        orElse: () => TeacherModel(
+          id: j.teacherId,
+          name: 'Guru Tidak Diketahui',
+          position: '',
+          address: '',
+          phoneNumber: '',
+          email: '',
+        ),
+      );
+      final cls = masterProvider.classes.firstWhere(
+        (c) => c.id == j.classId,
+        orElse: () =>
+            ClassModel(id: j.classId, name: '-', periodId: '', studentCount: 0),
+      );
+      final subj = masterProvider.subjects.firstWhere(
+        (s) => s.id == j.subjectId,
+        orElse: () =>
+            SubjectModel(id: j.subjectId, name: '-', isActive: false),
+      );
+
+      final studentCount = cls.studentCount;
+      final presentCount = studentCount > 0
+          ? (studentCount - (j.sickCount + j.permissionCount + j.alphaCount))
+              .clamp(0, studentCount)
+          : 0;
+
+      rows.add([
+        '${i + 1}',
+        formatDate(j.date),
+        formatDayName(j.date),
+        teacher.name.isNotEmpty ? teacher.name : '-',
+        subj.name.isNotEmpty ? subj.name : '-',
+        cls.name.isNotEmpty ? cls.name : '-',
+        '${j.teachingHour}',
+        j.learningObjective != null && j.learningObjective!.trim().isNotEmpty
+            ? j.learningObjective!.trim()
+            : '-',
+        j.material.trim().isNotEmpty ? j.material.trim() : '-',
+        j.note != null && j.note!.trim().isNotEmpty ? j.note!.trim() : '-',
+        '$presentCount',
+        '${j.sickCount}',
+        '${j.permissionCount}',
+        '${j.alphaCount}',
+        AppHelper.getStatusLabel(j.status),
+      ]);
+    }
+
+    return (headers: headers, rows: rows);
+  }
+
   // Export jurnal mengajar.
   static Future<void> exportJournals({
     required List<JournalModel> journals,

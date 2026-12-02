@@ -3,7 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
 import 'package:go_router/go_router.dart';
 
@@ -26,6 +25,7 @@ import '../../services/journal_pdf_service.dart';
 import '../../widgets/admin_drawer.dart';
 import '../../widgets/admin_period_selector_bar.dart';
 import '../../widgets/app_scaffold.dart';
+import '../../widgets/export_preview_screen.dart';
 
 enum AttendanceTimeFilter { allPeriod, thisMonth, lastMonth, custom }
 
@@ -747,42 +747,80 @@ class _AdminClassAttendanceRecapScreenState
             ? (totalPresent / totalPossible) * 100.0
             : 100.0;
 
-        final pdfBytes = await JournalPdfService.generateClassAttendancePdf(
-          className: classModel.name,
-          periodName: period.name,
-          schoolName: schoolName,
-          school: school,
-          studentSummaries: studentSummaries,
-          totalMeetings: totalMeetings,
-          totalStudents: totalStudents,
-          totalPresent: totalPresent,
-          totalSick: totalSick,
-          totalPermission: totalPerm,
-          totalAlpha: totalAlpha,
-          attendanceRate: rate,
-          dateRangeText: _getTimeFilterLabel(),
-        );
-
-        await Printing.layoutPdf(
-          onLayout: (PdfPageFormat format) async => pdfBytes,
-          name: 'Rekap_Presensi_${classModel.name}_${period.name}.pdf',
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PdfExportPreviewScreen(
+              title: 'Preview Rekap Kehadiran PDF',
+              fileName: 'Rekap_Presensi_${classModel.name}_${period.name}.pdf',
+              initialPageFormat: PdfPageFormat.a4,
+              buildPdf: () => JournalPdfService.generateClassAttendancePdf(
+                className: classModel.name,
+                periodName: period.name,
+                schoolName: schoolName,
+                school: school,
+                studentSummaries: studentSummaries,
+                totalMeetings: totalMeetings,
+                totalStudents: totalStudents,
+                totalPresent: totalPresent,
+                totalSick: totalSick,
+                totalPermission: totalPerm,
+                totalAlpha: totalAlpha,
+                attendanceRate: rate,
+                dateRangeText: _getTimeFilterLabel(),
+              ),
+            ),
+          ),
         );
       } else if (choice == 'excel') {
-        await ExcelExportService.exportClassAttendanceRecap(
-          className: classModel.name,
-          periodName: period.name,
-          schoolName: schoolName,
-          studentSummaries: studentSummaries,
-          classJournals: classJournals,
-          masterProvider: masterProvider,
-          dateRangeText: _getTimeFilterLabel(),
+        const headers = [
+          'No',
+          'Nama Siswa',
+          'NIS',
+          'Hadir',
+          'Sakit',
+          'Izin',
+          'Alpha',
+          'Persentase (%)',
+        ];
+        final rows = studentSummaries.asMap().entries.map((entry) {
+          final idx = entry.key + 1;
+          final s = entry.value;
+          return [
+            '$idx',
+            s.student.name,
+            s.student.nis ?? '-',
+            '${s.presentCount}',
+            '${s.sickCount}',
+            '${s.permissionCount}',
+            '${s.alphaCount}',
+            '${s.attendancePercentage.toStringAsFixed(1)}%',
+          ];
+        }).toList();
+
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ExcelExportPreviewScreen(
+              title: 'Preview Rekap Kehadiran Excel',
+              subtitle:
+                  '${classModel.name} • ${period.name} (${_getTimeFilterLabel()})',
+              headers: headers,
+              rows: rows,
+              onDownload: () => ExcelExportService.exportClassAttendanceRecap(
+                className: classModel.name,
+                periodName: period.name,
+                schoolName: schoolName,
+                studentSummaries: studentSummaries,
+                classJournals: classJournals,
+                masterProvider: masterProvider,
+                dateRangeText: _getTimeFilterLabel(),
+              ),
+            ),
+          ),
         );
-        if (mounted) {
-          AppHelper.showSnackBar(
-            context,
-            'Rekap kehadiran berhasil diekspor ke Excel.',
-          );
-        }
       }
     } catch (e) {
       if (mounted) {

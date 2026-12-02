@@ -16,6 +16,7 @@ import '../../../widgets/state_widgets.dart';
 import '../../../core/utils/helper.dart';
 import '../../../core/constants/teacher_roles.dart';
 import '../../../services/excel_export_service.dart';
+import '../../../widgets/export_preview_screen.dart';
 import '../../../widgets/app_dialog_actions.dart';
 import '../../../widgets/app_scaffold.dart';
 
@@ -202,25 +203,14 @@ class _MasterUserScreenState extends State<MasterUserScreen>
         AppHelper.showSnackBar(context, 'Tidak ada data pendaftaran yang menunggu persetujuan.', isError: true);
         return;
       }
-      setState(() => _isExporting = true);
-      AppHelper.showSnackBar(context, 'Mempersiapkan data pendaftaran...');
-      try {
-        final schoolName = auth.activeSchoolName.isNotEmpty ? auth.activeSchoolName : 'Sekolah';
-        await ExcelExportService.exportUsers(
-          users: pendingUsers,
-          schoolName: schoolName,
-          sheetName: 'Guru Menunggu Persetujuan',
-        );
-        if (mounted) {
-          AppHelper.showSnackBar(context, 'Data pendaftaran berhasil diekspor ke Excel.');
-        }
-      } catch (e) {
-        if (mounted) {
-          AppHelper.showSnackBar(context, 'Ekspor data gagal. Silakan coba lagi.', isError: true);
-        }
-      } finally {
-        if (mounted) setState(() => _isExporting = false);
-      }
+      final schoolName = auth.activeSchoolName.isNotEmpty ? auth.activeSchoolName : 'Sekolah';
+      await _openUsersExcelPreview(
+        title: 'Preview Ekspor Pendaftaran Guru',
+        subtitle: 'Guru Menunggu Persetujuan • $schoolName',
+        users: pendingUsers,
+        schoolName: schoolName,
+        sheetName: 'Guru Menunggu Persetujuan',
+      );
       return;
     }
 
@@ -229,37 +219,26 @@ class _MasterUserScreenState extends State<MasterUserScreen>
         AppHelper.showSnackBar(context, 'Tidak ada pengajuan keluar untuk diekspor.', isError: true);
         return;
       }
-      setState(() => _isExporting = true);
-      AppHelper.showSnackBar(context, 'Mempersiapkan data pengajuan keluar...');
-      try {
-        final schoolName = auth.activeSchoolName.isNotEmpty ? auth.activeSchoolName : 'Sekolah';
-        final exitUsers = _exitRequests.map((req) {
-          final userMap = req['users'] as Map<String, dynamic>? ?? {};
-          return UserModel(
-            id: req['id'] as String? ?? '',
-            email: userMap['email'] as String? ?? '',
-            fullName: userMap['full_name'] as String? ?? 'Guru',
-            role: 'guru',
-            membershipRole: 'guru',
-            status: 'pending_exit',
-            phoneNumber: userMap['phone_number'] as String?,
-          );
-        }).toList();
-        await ExcelExportService.exportUsers(
-          users: exitUsers,
-          schoolName: schoolName,
-          sheetName: 'Pengajuan Keluar',
+      final schoolName = auth.activeSchoolName.isNotEmpty ? auth.activeSchoolName : 'Sekolah';
+      final exitUsers = _exitRequests.map((req) {
+        final userMap = req['users'] as Map<String, dynamic>? ?? {};
+        return UserModel(
+          id: req['id'] as String? ?? '',
+          email: userMap['email'] as String? ?? '',
+          fullName: userMap['full_name'] as String? ?? 'Guru',
+          role: 'guru',
+          membershipRole: 'guru',
+          status: 'pending_exit',
+          phoneNumber: userMap['phone_number'] as String?,
         );
-        if (mounted) {
-          AppHelper.showSnackBar(context, 'Data pengajuan keluar berhasil diekspor ke Excel.');
-        }
-      } catch (e) {
-        if (mounted) {
-          AppHelper.showSnackBar(context, 'Ekspor data gagal. Silakan coba lagi.', isError: true);
-        }
-      } finally {
-        if (mounted) setState(() => _isExporting = false);
-      }
+      }).toList();
+      await _openUsersExcelPreview(
+        title: 'Preview Ekspor Pengajuan Keluar',
+        subtitle: 'Pengajuan Keluar • $schoolName',
+        users: exitUsers,
+        schoolName: schoolName,
+        sheetName: 'Pengajuan Keluar',
+      );
       return;
     }
 
@@ -380,21 +359,45 @@ class _MasterUserScreenState extends State<MasterUserScreen>
           return;
         }
 
-        await ExcelExportService.exportTeachers(
-          teachers: teachers,
-          schoolName: schoolName,
-          schedules: scheduleProvider.schedules,
-          masterProvider: masterProvider,
+        if (!mounted) return;
+        const headers = ['No', 'Nama Guru', 'Jabatan', 'Email', 'No. HP'];
+        final rows = teachers.asMap().entries.map((e) {
+          final t = e.value;
+          return [
+            '${e.key + 1}',
+            t.name,
+            t.position,
+            t.email,
+            t.phoneNumber,
+          ];
+        }).toList();
+
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ExcelExportPreviewScreen(
+              title: 'Preview Ekspor Data Guru',
+              subtitle: 'Data Guru • $schoolName',
+              headers: headers,
+              rows: rows,
+              onDownload: () => ExcelExportService.exportTeachers(
+                teachers: teachers,
+                schoolName: schoolName,
+                schedules: scheduleProvider.schedules,
+                masterProvider: masterProvider,
+              ),
+            ),
+          ),
         );
       } else {
-        await ExcelExportService.exportUsers(
+        if (!mounted) return;
+        await _openUsersExcelPreview(
+          title: 'Preview Ekspor Pengguna Aktif',
+          subtitle: 'Pengguna Aktif • $schoolName',
           users: activeUsers,
           schoolName: schoolName,
           sheetName: 'Pengguna Aktif',
         );
-      }
-      if (mounted) {
-        AppHelper.showSnackBar(context, 'Data berhasil diekspor ke Excel.');
       }
     } catch (e) {
       if (mounted) {
@@ -405,6 +408,44 @@ class _MasterUserScreenState extends State<MasterUserScreen>
         setState(() => _isExporting = false);
       }
     }
+  }
+
+  Future<void> _openUsersExcelPreview({
+    required String title,
+    required String subtitle,
+    required List<UserModel> users,
+    required String schoolName,
+    required String sheetName,
+  }) async {
+    const headers = ['No', 'Nama Lengkap', 'Email', 'Peran', 'No. HP', 'Status'];
+    final rows = users.asMap().entries.map((e) {
+      final u = e.value;
+      return <String>[
+        '${e.key + 1}',
+        u.fullName,
+        u.email,
+        u.membershipRole ?? u.role,
+        u.phoneNumber ?? '-',
+        u.status ?? '-',
+      ];
+    }).toList();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExcelExportPreviewScreen(
+          title: title,
+          subtitle: subtitle,
+          headers: headers,
+          rows: rows,
+          onDownload: () => ExcelExportService.exportUsers(
+            users: users,
+            schoolName: schoolName,
+            sheetName: sheetName,
+          ),
+        ),
+      ),
+    );
   }
 
 

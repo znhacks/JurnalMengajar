@@ -25,8 +25,7 @@ import '../../core/utils/schedule_grouper.dart';
 import '../../widgets/animated_widgets.dart';
 import '../../services/excel_export_service.dart';
 import '../../services/journal_pdf_service.dart';
-import 'package:printing/printing.dart';
-import 'package:pdf/pdf.dart';
+import '../../widgets/export_preview_screen.dart';
 import '../../widgets/app_scaffold.dart';
 import '../../widgets/app_dialog_actions.dart';
 
@@ -358,34 +357,30 @@ class _AdminJurnalListScreenState extends State<AdminJurnalListScreen>
       return;
     }
 
-    setState(() => _isExporting = true);
-    AppHelper.showSnackBar(context, 'Mempersiapkan file Excel...');
+    final schoolName = auth.activeSchoolName.isNotEmpty
+        ? auth.activeSchoolName
+        : 'Sekolah';
+    final preview = ExcelExportService.buildJournalsPreviewData(
+      journals: journals,
+      masterProvider: master,
+    );
 
-    try {
-      final schoolName = auth.activeSchoolName.isNotEmpty
-          ? auth.activeSchoolName
-          : 'Sekolah';
-      await ExcelExportService.exportJournals(
-        journals: journals,
-        masterProvider: master,
-        schoolName: schoolName,
-      );
-      if (mounted) {
-        AppHelper.showSnackBar(context, 'Data berhasil diekspor ke Excel.');
-      }
-    } catch (e) {
-      if (mounted) {
-        AppHelper.showSnackBar(
-          context,
-          'Ekspor gagal. Silakan coba lagi.',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isExporting = false);
-      }
-    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ExcelExportPreviewScreen(
+          title: 'Preview Ekspor Excel',
+          subtitle: 'Rekap Jurnal Mengajar • $schoolName',
+          headers: preview.headers,
+          rows: preview.rows,
+          onDownload: () => ExcelExportService.exportJournals(
+            journals: journals,
+            masterProvider: master,
+            schoolName: schoolName,
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _handleExportPdf(
@@ -404,43 +399,30 @@ class _AdminJurnalListScreenState extends State<AdminJurnalListScreen>
       return;
     }
 
-    setState(() => _isExporting = true);
-    AppHelper.showSnackBar(context, 'Menyiapkan rekap PDF...');
+    final schoolName = auth.activeSchoolName.isNotEmpty
+        ? auth.activeSchoolName
+        : 'Sekolah';
+    final fileName =
+        'Rekap_Jurnal_${schoolName.replaceAll(' ', '_')}_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf';
 
-    try {
-      final schoolName = auth.activeSchoolName.isNotEmpty
-          ? auth.activeSchoolName
-          : 'Sekolah';
-      final bytes = await JournalPdfService.generateAdminRecapPdf(
-        journals: journals,
-        teachers: master.teachers,
-        classes: master.classes,
-        subjects: master.subjects,
-        school: auth.activeSchool,
-        schoolName: schoolName,
-        filterLabel: filterLabel,
-      );
-      if (mounted) {
-        await Printing.layoutPdf(
-          onLayout: (_) async => bytes,
-          name:
-              'Rekap_Jurnal_${schoolName.replaceAll(' ', '_')}_${DateFormat('yyyyMMdd').format(DateTime.now())}.pdf',
-          format: PdfPageFormat.a4.landscape,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        AppHelper.showSnackBar(
-          context,
-          'Gagal membuat PDF. Silakan coba lagi.',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isExporting = false);
-      }
-    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PdfExportPreviewScreen(
+          title: 'Preview Rekap PDF',
+          fileName: fileName,
+          buildPdf: () => JournalPdfService.generateAdminRecapPdf(
+            journals: journals,
+            teachers: master.teachers,
+            classes: master.classes,
+            subjects: master.subjects,
+            school: auth.activeSchool,
+            schoolName: schoolName,
+            filterLabel: filterLabel,
+          ),
+        ),
+      ),
+    );
   }
 
   void _showExportOptionsSheet(
