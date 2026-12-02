@@ -1122,7 +1122,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   }
 
   Future<void> _launchJMPanel() async {
-    final url = Uri.parse('https://jmpanel.vercel.app');
+    final url = Uri.parse('https://jurnalmengajar.com');
     try {
       if (await canLaunchUrl(url)) {
         await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -1130,7 +1130,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
         if (mounted) {
           AppHelper.showSnackBar(
             context,
-            'Tidak dapat membuka tautan jmpanel.vercel.app',
+            'Tidak dapat membuka tautan jurnalmengajar.com',
             isError: true,
           );
         }

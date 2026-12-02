@@ -39,7 +39,8 @@ import '../../screens/admin/class_attendance_recap_screen.dart';
 import '../../screens/auth/school_expired_screen.dart';
 import '../../screens/auth/no_school_screen.dart';
 import '../../screens/verify_document_screen.dart';
-import '../../screens/web_landing_screen.dart';
+// Temporarily disabled web landing page (kept in project for future re-enable):
+// import '../../screens/web_landing_screen.dart';
 import '../../widgets/swipe_back_wrapper.dart';
 import '../../widgets/desktop_sidebar_shell.dart';
 
@@ -191,7 +192,9 @@ class AppRouter {
           pageBuilder: (context, state) => _buildCustomTransition(
             context,
             state,
-            kIsWeb ? const WebLandingScreen() : const SplashScreen(),
+            // Sementara dinonaktifkan agar web langsung ke alur Splash -> Login seperti sebelumnya.
+            // Untuk mengaktifkan kembali: kIsWeb ? const WebLandingScreen() : const SplashScreen(),
+            const SplashScreen(),
           ),
         ),
         GoRoute(
