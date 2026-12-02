@@ -208,7 +208,6 @@ class JournalProvider with ChangeNotifier {
   }
 
   Future<void> loadTeacherJournals(String teacherId) async {
-    _lastTeacherId = teacherId;
     final teacherKey = '${_currentSchoolId ?? "all"}_$teacherId';
     if (_inFlightTeacherLoad != null && _inFlightTeacherId == teacherKey) {
       return _inFlightTeacherLoad!;
@@ -231,6 +230,11 @@ class JournalProvider with ChangeNotifier {
     final cleanSchoolId = _currentSchoolId;
     final scopedKey = 'teacher_journals_${cleanSchoolId ?? "all"}_$teacherId';
     _errorMessage = null;
+
+    if (_lastTeacherId != teacherId) {
+      _teacherJournals = [];
+      _lastTeacherId = teacherId;
+    }
 
     final bool hasExistingTeacherJournals = _teacherJournals.isNotEmpty;
     if (!hasExistingTeacherJournals) {
@@ -279,13 +283,11 @@ class JournalProvider with ChangeNotifier {
             }).toList()
           : fresh;
 
-      if (filteredFresh.isNotEmpty || _teacherJournals.isEmpty) {
-        _teacherJournals = filteredFresh;
-        _mergePendingQueueIntoTeacherJournals(teacherId, cleanSchoolId);
-        try {
-          CacheService().save(scopedKey, _teacherJournals.map((e) => e.toJson()).toList());
-        } catch (_) {}
-      }
+      _teacherJournals = filteredFresh;
+      _mergePendingQueueIntoTeacherJournals(teacherId, cleanSchoolId);
+      try {
+        CacheService().save(scopedKey, _teacherJournals.map((e) => e.toJson()).toList());
+      } catch (_) {}
     } catch (e) {
       _errorMessage = e.toString();
     } finally {
@@ -296,6 +298,18 @@ class JournalProvider with ChangeNotifier {
 
   void clearTeacherJournalsCache() {
     _teacherJournals = [];
+    _lastTeacherId = null;
+    notifyListeners();
+  }
+
+  /// Bersihkan seluruh state in-memory saat logout atau berganti akun.
+  void reset() {
+    _journals = [];
+    _teacherJournals = [];
+    _lastTeacherId = null;
+    _currentSchoolId = null;
+    _isLoading = false;
+    _errorMessage = null;
     notifyListeners();
   }
 

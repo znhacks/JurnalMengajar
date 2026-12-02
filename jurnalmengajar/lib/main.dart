@@ -131,13 +131,19 @@ class JurnalMengajarApp extends StatefulWidget {
 
 class _JurnalMengajarAppState extends State<JurnalMengajarApp> {
   late final GoRouter _router;
+  AuthProvider? _authProvider;
+  String? _lastAuthUserId;
 
   @override
   void initState() {
     super.initState();
     _router = AppRouter.router(context);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      _authProvider = authProvider;
+      _lastAuthUserId = authProvider.currentUser?.id;
+      authProvider.addListener(_handleAuthStateChange);
       FcmService().initialize(
         authProvider: authProvider,
         onNavigate: (route) {
@@ -146,6 +152,28 @@ class _JurnalMengajarAppState extends State<JurnalMengajarApp> {
         context: context,
       );
     });
+  }
+
+  void _handleAuthStateChange() {
+    if (!mounted) return;
+    final currentUserId = _authProvider?.currentUser?.id;
+    if (currentUserId == _lastAuthUserId) return;
+
+    final prevUserId = _lastAuthUserId;
+    _lastAuthUserId = currentUserId;
+
+    // Bersihkan cache provider saat logout atau berganti ke user lain
+    // agar data jadwal/jurnal akun sebelumnya tidak bocor ke akun baru.
+    if (currentUserId == null || prevUserId != null) {
+      Provider.of<ScheduleProvider>(context, listen: false).reset();
+      Provider.of<JournalProvider>(context, listen: false).reset();
+    }
+  }
+
+  @override
+  void dispose() {
+    _authProvider?.removeListener(_handleAuthStateChange);
+    super.dispose();
   }
 
   @override

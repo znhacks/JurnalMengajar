@@ -67,6 +67,21 @@ class ScheduleProvider with ChangeNotifier {
     _cachedSelectedDate = null;
   }
 
+  /// Bersihkan seluruh state in-memory saat logout atau berganti akun.
+  void reset() {
+    _schedules.clear();
+    _teacherSchedulesForSelectedDate.clear();
+    _cachedTeacherSchedules.clear();
+    _cachedTeacherId = null;
+    _cachedSelectedDate = null;
+    _currentSchoolId = null;
+    _selectedPeriodId = null;
+    _isAllSchedulesLoaded = false;
+    _isLoading = false;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   void setSchoolId(String? schoolId) {
     final cleanSchoolId = AppHelper.parseSingleCleanSchoolId(schoolId) ?? schoolId?.trim();
     if (cleanSchoolId != _currentSchoolId) {
@@ -316,10 +331,16 @@ class ScheduleProvider with ChangeNotifier {
     final cleanSchoolId = _currentSchoolId;
     final scopedKey = 'teacher_schedules_${cleanSchoolId ?? "all"}_$teacherId';
 
+    if (_cachedTeacherId != teacherId) {
+      _cachedTeacherSchedules = [];
+      _teacherSchedulesForSelectedDate = [];
+      _cachedTeacherId = teacherId;
+    }
+
     bool loadedFromCache = false;
 
     // SWR Instant Cache Population for teacher schedules
-    if (_cachedTeacherSchedules.isEmpty || _cachedTeacherId != teacherId) {
+    if (_cachedTeacherSchedules.isEmpty) {
       try {
         final cached = await CacheService().loadList(scopedKey) ??
             (cleanSchoolId == null ? await CacheService().loadList('teacher_schedules_$teacherId') : null);
@@ -368,15 +389,11 @@ class ScheduleProvider with ChangeNotifier {
               }).toList()
             : fresh;
 
-        if (filteredFresh.isNotEmpty || _cachedTeacherSchedules.isEmpty) {
-          _cachedTeacherSchedules = filteredFresh;
-          _cachedTeacherId = teacherId;
-          try {
-            CacheService().save(scopedKey, filteredFresh.map((e) => e.toJson()).toList());
-          } catch (_) {}
-        } else {
-          _cachedTeacherId = teacherId;
-        }
+        _cachedTeacherSchedules = filteredFresh;
+        _cachedTeacherId = teacherId;
+        try {
+          CacheService().save(scopedKey, filteredFresh.map((e) => e.toJson()).toList());
+        } catch (_) {}
       } catch (e) {
         _errorMessage = e.toString();
         _isLoading = false;

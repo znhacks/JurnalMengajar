@@ -6,11 +6,11 @@ import '../services/connectivity_service.dart';
 /// Helper utilitas untuk memastikan request jaringan tidak menggantung tanpa batas
 /// saat sinyal internet lemah atau terputus-putus.
 class NetworkResilience {
-  /// Default timeout untuk request query Supabase agar tidak membuat UI loading selamanya (5 detik untuk responsivitas tinggi pada sinyal lemah)
-  static const Duration defaultQueryTimeout = Duration(seconds: 5);
+  /// Default timeout untuk request query Supabase agar tidak membuat UI loading selamanya (7 detik agar toleran terhadap sinyal lambat)
+  static const Duration defaultQueryTimeout = Duration(seconds: 7);
 
   /// Default timeout untuk request write/mutasi (insert, update, delete)
-  static const Duration defaultMutationTimeout = Duration(seconds: 10);
+  static const Duration defaultMutationTimeout = Duration(seconds: 18);
 
   /// Pesan ramah saat server / database sedang down (5xx / Bad Gateway)
   static const String serverDownMessage =
@@ -64,8 +64,12 @@ class NetworkResilience {
       return result;
     } catch (e) {
       final errStr = e.toString().toLowerCase();
-      final isNetworkIssue = e is TimeoutException ||
-          e is SocketException ||
+      final isSlowTimeout = e is TimeoutException ||
+          errStr.contains('timeoutexception') ||
+          errStr.contains('timed out') ||
+          errStr.contains('koneksi internet sangat lambat');
+
+      final isHardNetworkIssue = e is SocketException ||
           errStr.contains('socketexception') ||
           errStr.contains('failed to connect') ||
           errStr.contains('connection refused') ||
@@ -75,14 +79,19 @@ class NetworkResilience {
           errStr.contains('handshake') ||
           errStr.contains('connection reset') ||
           errStr.contains('connection closed') ||
-          errStr.contains('timeoutexception') ||
-          errStr.contains('timed out') ||
-          isServerDownError(e) ||
-          errStr.contains('koneksi internet sangat lambat');
+          isServerDownError(e);
 
-      if (isNetworkIssue) {
+      if (isHardNetworkIssue) {
+        // Kegagalan koneksi keras (putus jaringan / DNS gagal / server down)
         ConnectivityService.instance.reportOffline();
-        debugPrint('[NetworkResilience] Weak internet / offline detected in $operationName: $e');
+        debugPrint('[NetworkResilience] Hard network / offline detected in $operationName: $e');
+      } else if (isSlowTimeout) {
+        // Timeout tunggal menandakan sinyal lambat, jangan langsung flip status ke offline
+        // agar UI tidak berkedip Mode Offline <-> Koneksi Pulih; biarkan fallback cache berjalan.
+        debugPrint('[NetworkResilience] Slow connection timeout in $operationName: $e');
+      }
+
+      if (isHardNetworkIssue || isSlowTimeout) {
         if (fallback != null) {
           debugPrint('[NetworkResilience] Using local cached fallback for $operationName');
           try {

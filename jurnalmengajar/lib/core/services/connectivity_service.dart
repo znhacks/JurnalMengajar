@@ -19,6 +19,8 @@ class ConnectivityService with ChangeNotifier, WidgetsBindingObserver {
   bool _isOffline = false;
   bool _justReconnected = false;
   bool _isChecking = false;
+  int _consecutiveCheckFailures = 0;
+  DateTime? _offlineSince;
   Timer? _periodicTimer;
   Timer? _reconnectedResetTimer;
 
@@ -77,7 +79,7 @@ class ConnectivityService with ChangeNotifier, WidgetsBindingObserver {
             final uri = Uri.base.resolve('manifest.json?_t=${DateTime.now().millisecondsSinceEpoch}');
             final response = await http
                 .get(uri, headers: {'Cache-Control': 'no-cache'})
-                .timeout(const Duration(seconds: 3));
+                .timeout(const Duration(seconds: 6));
             online = response.statusCode >= 200 && response.statusCode < 400;
           } catch (_) {
             // Jika ping lokal gagal/terkendala di testing, percaya pada status browser online
@@ -88,12 +90,12 @@ class ConnectivityService with ChangeNotifier, WidgetsBindingObserver {
         // Pada Native (Mobile & Desktop): Lookup DNS cepat dengan fallback multi-host
         try {
           final result = await InternetAddress.lookup('google.com')
-              .timeout(const Duration(seconds: 3));
+              .timeout(const Duration(seconds: 6));
           online = result.isNotEmpty && result[0].rawAddress.isNotEmpty;
         } catch (_) {
           try {
             final fallbackResult = await InternetAddress.lookup('cloudflare.com')
-                .timeout(const Duration(seconds: 3));
+                .timeout(const Duration(seconds: 6));
             online = fallbackResult.isNotEmpty && fallbackResult[0].rawAddress.isNotEmpty;
           } catch (_) {
             online = false;
@@ -106,7 +108,21 @@ class ConnectivityService with ChangeNotifier, WidgetsBindingObserver {
       _isChecking = false;
     }
 
-    _updateState(!online);
+    if (online) {
+      _consecutiveCheckFailures = 0;
+      _updateState(false);
+    } else {
+      final isHardBrowserOffline = kIsWeb && !isWebBrowserOnline;
+      if (isHardBrowserOffline) {
+        _consecutiveCheckFailures = 2;
+        _updateState(true);
+      } else {
+        _consecutiveCheckFailures++;
+        if (_consecutiveCheckFailures >= 2) {
+          _updateState(true);
+        }
+      }
+    }
     return online;
   }
 
@@ -117,6 +133,7 @@ class ConnectivityService with ChangeNotifier, WidgetsBindingObserver {
 
   /// Dipanggil saat request jaringan berhasil
   void reportOnline() {
+    _consecutiveCheckFailures = 0;
     _updateState(false);
   }
 
@@ -126,16 +143,30 @@ class ConnectivityService with ChangeNotifier, WidgetsBindingObserver {
     final wasOfflineBefore = _isOffline;
     _isOffline = isOfflineNow;
 
+    if (_isOffline) {
+      _offlineSince ??= DateTime.now();
+    }
+
     _scheduleNextCheck();
 
     if (wasOfflineBefore && !_isOffline) {
-      _justReconnected = true;
-      if (!_timersDisabledForTest) {
-        _reconnectedResetTimer?.cancel();
-        _reconnectedResetTimer = Timer(const Duration(seconds: 3), () {
-          _justReconnected = false;
-          notifyListeners();
-        });
+      final offlineDuration = _offlineSince != null
+          ? DateTime.now().difference(_offlineSince!)
+          : Duration.zero;
+      _offlineSince = null;
+
+      // Tampilkan banner 'Koneksi Pulih' hanya jika offline cukup lama (>= 10 detik)
+      // atau dalam mode test (_timersDisabledForTest) agar jitter sesaat tidak memicu banner.
+      if (_timersDisabledForTest ||
+          offlineDuration >= const Duration(seconds: 10)) {
+        _justReconnected = true;
+        if (!_timersDisabledForTest) {
+          _reconnectedResetTimer?.cancel();
+          _reconnectedResetTimer = Timer(const Duration(seconds: 3), () {
+            _justReconnected = false;
+            notifyListeners();
+          });
+        }
       }
     }
 
