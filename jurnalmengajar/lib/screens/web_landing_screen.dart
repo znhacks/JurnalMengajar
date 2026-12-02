@@ -127,188 +127,236 @@ class WebLandingScreen extends StatelessWidget {
 
                     // ── Hero Section ─────────────────────────────────────────
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 32,
-                      ),
                       decoration: BoxDecoration(
-                        color: surfaceColor,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: borderColor),
                       ),
-                      child: LayoutBuilder(
-                        builder: (context, heroConstraints) {
-                          final isWideHero = heroConstraints.maxWidth >= 680;
-                          final heroText = Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 5,
-                                ),
-                                decoration: ShapeDecoration(
-                                  color: const Color(
-                                    0xFF2563EB,
-                                  ).withValues(alpha: 0.1),
-                                  shape: const StadiumBorder(),
-                                ),
-                                child: Text(
-                                  'Platform KBM Guru & Sekolah',
-                                  style: GoogleFonts.hankenGrotesk(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF2563EB),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Catat Jurnal Mengajar & Presensi Kelas Lebih Mudah',
-                                style: GoogleFonts.hankenGrotesk(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1.2,
-                                  color: titleColor,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Dokumentasikan materi, tujuan pembelajaran, kehadiran siswa, serta pantau jadwal anda.',
-                                style: GoogleFonts.hankenGrotesk(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  height: 1.5,
-                                  color: bodyColor,
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              Wrap(
-                                spacing: 12,
-                                runSpacing: 12,
-                                children: [
-                                  ElevatedButton.icon(
-                                    onPressed: () => context.go('/login'),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF2563EB),
-                                      foregroundColor: Colors.white,
-                                      elevation: 0,
-                                      minimumSize: const Size(0, 46),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Image.asset(
+                              'assets/hero_classroom_bg.jpg',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: ColoredBox(
+                              color: const Color(
+                                0xFF1E3A8A,
+                              ).withValues(alpha: 0.60),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 28,
+                              vertical: 32,
+                            ),
+                            child: LayoutBuilder(
+                              builder: (context, heroConstraints) {
+                                final isWideHero =
+                                    heroConstraints.maxWidth >= 680;
+                                final heroText = Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 22,
-                                        vertical: 12,
+                                        horizontal: 12,
+                                        vertical: 5,
                                       ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
+                                      decoration: ShapeDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.18,
+                                        ),
+                                        shape: const StadiumBorder(),
+                                      ),
+                                      child: Text(
+                                        'Platform KBM Guru & Sekolah',
+                                        style: GoogleFonts.hankenGrotesk(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
-                                    icon: const Icon(
-                                      Icons.login_rounded,
-                                      size: 18,
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      'Catat Jurnal Mengajar & Presensi Kelas Lebih Mudah',
+                                      style: GoogleFonts.hankenGrotesk(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.2,
+                                        color: Colors.white,
+                                      ),
                                     ),
-                                    label: Text(
-                                      'Masuk ke Web',
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'Dokumentasikan materi, tujuan pembelajaran, kehadiran siswa, serta pantau jadwal anda.',
                                       style: GoogleFonts.hankenGrotesk(
                                         fontSize: 15,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w500,
+                                        height: 1.5,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.92,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  OutlinedButton.icon(
-                                    onPressed: _openPlayStore,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: titleColor,
-                                      side: BorderSide(color: borderColor),
-                                      minimumSize: const Size(0, 46),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 22,
-                                        vertical: 12,
-                                      ),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
+                                    const SizedBox(height: 24),
+                                    Wrap(
+                                      spacing: 12,
+                                      runSpacing: 12,
+                                      children: [
+                                        ElevatedButton.icon(
+                                          onPressed: () => context.go('/login'),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.white,
+                                            foregroundColor: const Color(
+                                              0xFF1E3A8A,
+                                            ),
+                                            elevation: 0,
+                                            minimumSize: const Size(0, 46),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 22,
+                                              vertical: 12,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.login_rounded,
+                                            size: 18,
+                                          ),
+                                          label: Text(
+                                            'Masuk ke Web',
+                                            style: GoogleFonts.hankenGrotesk(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        OutlinedButton.icon(
+                                          onPressed: _openPlayStore,
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: Colors.white,
+                                            backgroundColor: Colors.black
+                                                .withValues(alpha: 0.18),
+                                            side: BorderSide(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.75,
+                                              ),
+                                            ),
+                                            minimumSize: const Size(0, 46),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 22,
+                                              vertical: 12,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          icon: const Icon(
+                                            Icons.shop_rounded,
+                                            size: 18,
+                                            color: Colors.white,
+                                          ),
+                                          label: Text(
+                                            'Unduh di Play Store',
+                                            style: GoogleFonts.hankenGrotesk(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    icon: const Icon(
-                                      Icons.shop_rounded,
-                                      size: 18,
-                                      color: Color(0xFF2563EB),
+                                    const SizedBox(height: 16),
+                                    Row(
+                                      children: [
+                                        Text(
+                                          'Belum memiliki akun? ',
+                                          style: GoogleFonts.hankenGrotesk(
+                                            fontSize: 13,
+                                            color: Colors.white.withValues(
+                                              alpha: 0.85,
+                                            ),
+                                          ),
+                                        ),
+                                        InkWell(
+                                          onTap: () => context.go('/register'),
+                                          child: Text(
+                                            'Daftar di sini',
+                                            style: GoogleFonts.hankenGrotesk(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                              decoration:
+                                                  TextDecoration.underline,
+                                              decorationColor: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    label: Text(
-                                      'Unduh di Play Store',
-                                      style: GoogleFonts.hankenGrotesk(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 16),
-                              Row(
-                                children: [
-                                  Text(
-                                    'Belum memiliki akun? ',
-                                    style: GoogleFonts.hankenGrotesk(
-                                      fontSize: 13,
-                                      color: mutedColor,
-                                    ),
-                                  ),
-                                  InkWell(
-                                    onTap: () => context.go('/register'),
-                                    child: Text(
-                                      'Daftar di sini',
-                                      style: GoogleFonts.hankenGrotesk(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF2563EB),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          );
+                                  ],
+                                );
 
-                          final heroMockups = Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              _PhonePreviewFrame(
-                                assetPath: 'assets/ss_guru_dashboard.jpg',
-                                label: 'Mode Guru',
-                                borderColor: borderColor,
-                                mutedColor: mutedColor,
-                              ),
-                              const SizedBox(width: 12),
-                              _PhonePreviewFrame(
-                                assetPath: 'assets/ss_admin_dashboard.jpg',
-                                label: 'Mode Admin',
-                                borderColor: borderColor,
-                                mutedColor: mutedColor,
-                              ),
-                            ],
-                          );
+                                final heroMockups = Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _PhonePreviewFrame(
+                                      assetPath:
+                                          'assets/ss_guru_dashboard.jpg',
+                                      label: 'Mode Guru',
+                                      borderColor: Colors.white.withValues(
+                                        alpha: 0.45,
+                                      ),
+                                      mutedColor: Colors.white.withValues(
+                                        alpha: 0.92,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    _PhonePreviewFrame(
+                                      assetPath:
+                                          'assets/ss_admin_dashboard.jpg',
+                                      label: 'Mode Admin',
+                                      borderColor: Colors.white.withValues(
+                                        alpha: 0.45,
+                                      ),
+                                      mutedColor: Colors.white.withValues(
+                                        alpha: 0.92,
+                                      ),
+                                    ),
+                                  ],
+                                );
 
-                          if (isWideHero) {
-                            return Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Expanded(flex: 6, child: heroText),
-                                const SizedBox(width: 24),
-                                Flexible(flex: 5, child: heroMockups),
-                              ],
-                            );
-                          }
+                                if (isWideHero) {
+                                  return Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(flex: 6, child: heroText),
+                                      const SizedBox(width: 24),
+                                      Flexible(flex: 5, child: heroMockups),
+                                    ],
+                                  );
+                                }
 
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              heroText,
-                              const SizedBox(height: 24),
-                              Center(child: heroMockups),
-                            ],
-                          );
-                        },
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    heroText,
+                                    const SizedBox(height: 24),
+                                    Center(child: heroMockups),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ],
                       ),
                     ),
 
