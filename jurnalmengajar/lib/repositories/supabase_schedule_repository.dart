@@ -131,7 +131,7 @@ class SupabaseScheduleRepository implements ScheduleRepository {
             } catch (_) {}
           }
 
-          if (date == null && cacheable.isNotEmpty) {
+          if (date == null) {
             CacheService().save(cacheKey, cacheable);
           }
 
