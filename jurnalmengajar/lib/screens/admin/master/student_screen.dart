@@ -128,7 +128,7 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
     }
   }
 
-  bool _isExporting = false;
+  final bool _isExporting = false;
 
   Future<void> _handleExportExcel(
     List<StudentModel> students,

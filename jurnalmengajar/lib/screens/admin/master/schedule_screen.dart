@@ -1345,7 +1345,7 @@ class _MasterScheduleScreenState extends State<MasterScheduleScreen> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   int _selectedDayFilter = 0;
-  bool _isExporting = false;
+  final bool _isExporting = false;
 
   Future<void> _handleExportExcel(
     List<ScheduleModel> schedules,

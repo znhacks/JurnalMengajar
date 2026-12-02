@@ -117,7 +117,7 @@ class _MasterClassScreenState extends State<MasterClassScreen> {
     }
   }
 
-  bool _isExporting = false;
+  final bool _isExporting = false;
 
   Future<void> _handleExportExcel(List<ClassModel> classes, MasterDataProvider master, AuthProvider auth) async {
     if (_isExporting) return;

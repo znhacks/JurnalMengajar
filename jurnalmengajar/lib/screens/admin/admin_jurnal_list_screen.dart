@@ -340,7 +340,7 @@ class _AdminJurnalListScreenState extends State<AdminJurnalListScreen>
     }
   }
 
-  bool _isExporting = false;
+  final bool _isExporting = false;
 
   Future<void> _handleExportExcel(
     List<JournalModel> journals,
