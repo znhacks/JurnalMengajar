@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemeProvider with ChangeNotifier {
   static const String _themeKey = 'theme_mode';
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.light;
 
   ThemeProvider() {
     _loadTheme();
@@ -23,10 +23,11 @@ class ThemeProvider with ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final themeStr = prefs.getString(_themeKey);
       if (themeStr != null) {
-        _themeMode = ThemeMode.values.firstWhere(
+        final loaded = ThemeMode.values.firstWhere(
           (e) => e.toString() == themeStr,
-          orElse: () => ThemeMode.system,
+          orElse: () => ThemeMode.light,
         );
+        _themeMode = loaded == ThemeMode.system ? ThemeMode.light : loaded;
         notifyListeners();
       }
     } catch (e) {

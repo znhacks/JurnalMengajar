@@ -15,6 +15,29 @@ class SupabaseScheduleRepository implements ScheduleRepository {
 
   SupabaseScheduleRepository(this._supabase);
 
+  /// Mengambil seluruh halaman query jadwal agar tidak terpotong batas default
+  /// 1000 baris dari PostgREST/Supabase.
+  Future<List<dynamic>> _fetchPaginated(
+    PostgrestFilterBuilder<PostgrestList> Function() buildQuery,
+  ) async {
+    const int pageSize = 1000;
+    final List<dynamic> allRows = [];
+    int offset = 0;
+
+    while (true) {
+      final batch = await buildQuery()
+          .order(SupabaseConstants.fieldDate, ascending: true)
+          .order('id', ascending: true)
+          .range(offset, offset + pageSize - 1);
+      final batchList = batch as List;
+      allRows.addAll(batchList);
+      if (batchList.length < pageSize) break;
+      offset += pageSize;
+    }
+
+    return allRows;
+  }
+
   @override
   Future<List<ScheduleModel>> getAll([String? schoolId, String? periodId]) async {
     final cleanSchoolId = AppHelper.parseSingleCleanSchoolId(schoolId);
@@ -46,18 +69,18 @@ class SupabaseScheduleRepository implements ScheduleRepository {
           debugPrint('[RUNTIME_DEBUG:SCHEDULE_REPO] Current Auth User: id=$currentAuthUid, email=$currentAuthEmail');
           debugPrint('[RUNTIME_DEBUG:SCHEDULE_REPO] Parameter schoolId: "$schoolId", periodId: "$periodId"');
 
-          var query = _supabase.from(SupabaseConstants.tableSchedules).select();
-          if (cleanSchoolId != null && cleanSchoolId.isNotEmpty) {
-            query = query.eq('school_id', cleanSchoolId);
-          } else {
-            debugPrint('[RUNTIME_DEBUG:SCHEDULE_REPO] WARNING: ScheduleRepository.getAll called without cleanSchoolId! Scoping may rely solely on RLS.');
-          }
-          if (periodId != null && periodId.isNotEmpty) {
-            query = query.eq('period_id', periodId);
-          }
-          final response = await query.order(SupabaseConstants.fieldDate, ascending: true);
-
-          final List rawList = response as List;
+          final List rawList = await _fetchPaginated(() {
+            var query = _supabase.from(SupabaseConstants.tableSchedules).select();
+            if (cleanSchoolId != null && cleanSchoolId.isNotEmpty) {
+              query = query.eq('school_id', cleanSchoolId);
+            } else {
+              debugPrint('[RUNTIME_DEBUG:SCHEDULE_REPO] WARNING: ScheduleRepository.getAll called without cleanSchoolId! Scoping may rely solely on RLS.');
+            }
+            if (periodId != null && periodId.isNotEmpty) {
+              query = query.eq('period_id', periodId);
+            }
+            return query;
+          });
           debugPrint('[RUNTIME_DEBUG:SCHEDULE_REPO] Raw Database Response: ${rawList.length} rows returned.');
 
           final List<ScheduleModel> schedules = [];
@@ -106,24 +129,26 @@ class SupabaseScheduleRepository implements ScheduleRepository {
         operationName: 'ScheduleRepository.getSchedulesForTeacher',
         fallback: loadFromCache,
         networkTask: () async {
-          var query = _supabase
-              .from(SupabaseConstants.tableSchedules)
-              .select()
-              .eq(SupabaseConstants.fieldTeacherId, teacherId);
+          final response = await _fetchPaginated(() {
+            var query = _supabase
+                .from(SupabaseConstants.tableSchedules)
+                .select()
+                .eq(SupabaseConstants.fieldTeacherId, teacherId);
 
-          if (date != null) {
-            final dateStr = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-            final nextDateStr = '${date.add(const Duration(days: 1)).year}-${date.add(const Duration(days: 1)).month.toString().padLeft(2, '0')}-${date.add(const Duration(days: 1)).day.toString().padLeft(2, '0')}';
-            query = query
-                .gte(SupabaseConstants.fieldDate, dateStr)
-                .lt(SupabaseConstants.fieldDate, nextDateStr);
-          }
+            if (date != null) {
+              final dateStr = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+              final nextDateStr = '${date.add(const Duration(days: 1)).year}-${date.add(const Duration(days: 1)).month.toString().padLeft(2, '0')}-${date.add(const Duration(days: 1)).day.toString().padLeft(2, '0')}';
+              query = query
+                  .gte(SupabaseConstants.fieldDate, dateStr)
+                  .lt(SupabaseConstants.fieldDate, nextDateStr);
+            }
 
-          final response = await query.order(SupabaseConstants.fieldDate, ascending: true);
+            return query;
+          });
 
           final List<ScheduleModel> schedules = [];
           final List<Map<String, dynamic>> cacheable = [];
-          for (final item in (response as List)) {
+          for (final item in response) {
             try {
               final map = item is Map<String, dynamic> ? item : Map<String, dynamic>.from(item as Map);
               schedules.add(ScheduleModel.fromJson(map));
