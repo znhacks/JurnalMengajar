@@ -93,6 +93,7 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
       builder: (ctx) {
         final isDark = Theme.of(ctx).brightness == Brightness.dark;
         return AlertDialog(
+          constraints: const BoxConstraints(maxWidth: 400),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16.r),
           ),

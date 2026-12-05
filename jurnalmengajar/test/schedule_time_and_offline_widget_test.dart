@@ -248,5 +248,48 @@ void main() {
       await SyncQueueService.instance.clearQueue();
       connectivity.cancelTimersForTest();
     });
+
+    testWidgets('4. Dialog Koneksi Terputus tidak melebar penuh di layar web', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final connectivity = ConnectivityService.instance;
+      connectivity.cancelTimersForTest();
+      connectivity.reportOnline();
+      OfflineIndicatorWrapper.resetDialogCooldownForTest();
+
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          designSize: const Size(1280, 800),
+          builder: (context, child) => const MaterialApp(
+            home: Scaffold(
+              body: OfflineIndicatorWrapper(
+                child: Center(child: Text('Konten Web')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      connectivity.reportOffline();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Koneksi Terputus'), findsOneWidget);
+      final dialogSurface = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(Material),
+      ).first;
+      final dialogSize = tester.getSize(dialogSurface);
+      expect(dialogSize.width, lessThanOrEqualTo(400));
+
+      await tester.tap(find.text('Mengerti'));
+      await tester.pumpAndSettle();
+      connectivity.cancelTimersForTest();
+    });
   });
 }

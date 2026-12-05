@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import '../../core/theme/app_theme.dart';
 import '../../providers/auth_provider.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -70,14 +69,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    // Menyesuaikan tema loading dengan tema bawaan perangkat (device brightness)
-    final deviceBrightness = MediaQuery.maybePlatformBrightnessOf(context) ??
-        View.of(context).platformDispatcher.platformBrightness;
-    final isDark = deviceBrightness == Brightness.dark;
-
-    final backgroundColor = isDark
-        ? AppTheme.darkTheme.scaffoldBackgroundColor
-        : AppTheme.lightTheme.scaffoldBackgroundColor;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final backgroundColor = theme.scaffoldBackgroundColor;
 
     final overlayStyle = SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
