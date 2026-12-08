@@ -10,14 +10,14 @@ import '../core/utils/helper.dart';
 /// Halaman preview bersama untuk dokumen PDF sebelum diunduh/dibagikan.
 /// Bytes PDF di-cache sekali agar token QR verifikasi tidak dibuat berulang.
 class PdfExportPreviewScreen extends StatefulWidget {
-  final String title;
+  final String? title;
   final String fileName;
   final Future<Uint8List> Function() buildPdf;
   final PdfPageFormat? initialPageFormat;
 
   const PdfExportPreviewScreen({
     super.key,
-    required this.title,
+    this.title,
     required this.fileName,
     required this.buildPdf,
     this.initialPageFormat,
@@ -66,11 +66,16 @@ class _PdfExportPreviewScreenState extends State<PdfExportPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final displayTitle =
+        (widget.title != null && widget.title!.trim().isNotEmpty)
+            ? widget.title!
+            : widget.fileName
+                .replaceFirst(RegExp(r'\.pdf$', caseSensitive: false), '');
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.title,
+          displayTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.hankenGrotesk(
