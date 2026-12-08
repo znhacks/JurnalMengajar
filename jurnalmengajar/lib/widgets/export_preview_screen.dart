@@ -71,6 +71,8 @@ class _PdfExportPreviewScreenState extends State<PdfExportPreviewScreen> {
       appBar: AppBar(
         title: Text(
           widget.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.hankenGrotesk(
             fontSize: 16.sp,
             fontWeight: FontWeight.w700,
@@ -133,7 +135,7 @@ class _PdfExportPreviewScreenState extends State<PdfExportPreviewScreen> {
                         )
                       : const Icon(Icons.download_rounded, size: 18),
                   label: Text(
-                    _isDownloading ? 'Menyiapkan PDF...' : 'Unduh / Bagikan PDF',
+                    _isDownloading ? 'Menyiapkan...' : 'Unduh dan Bagikan',
                     style: GoogleFonts.hankenGrotesk(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
@@ -210,6 +212,8 @@ class _ExcelExportPreviewScreenState extends State<ExcelExportPreviewScreen> {
       appBar: AppBar(
         title: Text(
           widget.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: GoogleFonts.hankenGrotesk(
             fontSize: 16.sp,
             fontWeight: FontWeight.w700,

@@ -409,7 +409,7 @@ class _AdminJurnalListScreenState extends State<AdminJurnalListScreen>
       context,
       MaterialPageRoute(
         builder: (_) => PdfExportPreviewScreen(
-          title: 'Preview Rekap PDF',
+          title: 'Rekap Jurnal Mengajar Guru',
           fileName: fileName,
           buildPdf: () => JournalPdfService.generateAdminRecapPdf(
             journals: journals,

@@ -577,7 +577,7 @@ class _GuruDownloadJurnalScreenState extends State<GuruDownloadJurnalScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => PdfExportPreviewScreen(
-          title: 'Preview Laporan PDF',
+          title: 'Laporan Jurnal Mengajar',
           fileName: fileName,
           buildPdf: () => JournalPdfService.generateJournalReportPdf(
             teacher: teacher,

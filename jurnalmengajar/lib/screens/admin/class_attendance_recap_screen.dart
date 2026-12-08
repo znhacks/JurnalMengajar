@@ -752,7 +752,7 @@ class _AdminClassAttendanceRecapScreenState
           context,
           MaterialPageRoute(
             builder: (_) => PdfExportPreviewScreen(
-              title: 'Preview Rekap Kehadiran PDF',
+              title: 'Rekap Kehadiran ${classModel.name}',
               fileName: 'Rekap_Presensi_${classModel.name}_${period.name}.pdf',
               initialPageFormat: PdfPageFormat.a4,
               buildPdf: () => JournalPdfService.generateClassAttendancePdf(
