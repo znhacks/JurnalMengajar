@@ -69,6 +69,12 @@ class SupabaseHourRepository implements HourRepository {
       }
       await _supabase.from('lesson_hours').insert(payload);
     } catch (e) {
+      if (_isDuplicateTeachingHour(e)) {
+        throw Exception(
+          'Jam pelajaran ke-${model.teachingHour} sudah ada di sekolah ini. '
+          'Gunakan nomor jam lain.',
+        );
+      }
       throw Exception('Gagal menambah jam pelajaran: $e');
     }
   }
@@ -81,8 +87,24 @@ class SupabaseHourRepository implements HourRepository {
           .update(model.toJson())
           .eq('id', model.id);
     } catch (e) {
+      if (_isDuplicateTeachingHour(e)) {
+        throw Exception(
+          'Jam pelajaran ke-${model.teachingHour} sudah ada di sekolah ini. '
+          'Gunakan nomor jam lain.',
+        );
+      }
       throw Exception('Gagal memperbarui jam pelajaran: $e');
     }
+  }
+
+  bool _isDuplicateTeachingHour(Object error) {
+    final message = error is PostgrestException
+        ? error.message
+        : error.toString();
+    if (error is PostgrestException && error.code == '23505') return true;
+    return message.contains('23505') ||
+        message.contains('lesson_hours_teaching_hour_key') ||
+        message.contains('lesson_hours_school_teaching_hour_key');
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
 import '../models/user_model.dart';
 import '../models/period_model.dart';
 import '../models/subject_model.dart';
@@ -20,6 +21,8 @@ import '../repositories/school_repository.dart';
 import '../core/services/cache_service.dart';
 import '../core/services/connectivity_service.dart';
 import '../core/utils/helper.dart';
+
+const _uuid = Uuid();
 
 class MasterDataProvider with ChangeNotifier {
   final PeriodRepository periodRepository;
@@ -511,14 +514,17 @@ class MasterDataProvider with ChangeNotifier {
               (model.schoolId == null || model.schoolId!.isEmpty))
           ? model.copyWith(schoolId: effectiveSchoolId)
           : model;
-      await hourRepository.create(finalModel);
-      _hours.removeWhere((h) => h.id == finalModel.id);
-      _hours.add(finalModel);
+      final modelWithId = finalModel.id.isEmpty
+          ? finalModel.copyWith(id: _uuid.v4())
+          : finalModel;
+      await hourRepository.create(modelWithId);
+      _hours.removeWhere((h) => h.id == modelWithId.id);
+      _hours.add(modelWithId);
       _hours.sort((a, b) => a.teachingHour.compareTo(b.teachingHour));
       _syncHoursCache();
       return true;
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = _cleanHourError(e);
       return false;
     } finally {
       _isLoading = false;
@@ -551,12 +557,16 @@ class MasterDataProvider with ChangeNotifier {
       _syncHoursCache();
       return true;
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = _cleanHourError(e);
       return false;
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  String _cleanHourError(Object error) {
+    return error.toString().replaceFirst('Exception: ', '');
   }
 
   Future<bool> deleteHour(String id) async {
