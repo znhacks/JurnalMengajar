@@ -320,7 +320,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Batal'), findsOneWidget);
-        expect(find.widgetWithText(TextButton, 'Keluar'), findsOneWidget);
+        expect(find.widgetWithText(ElevatedButton, 'Keluar'), findsOneWidget);
 
         await tester.tap(find.text('Batal'));
         await tester.pumpAndSettle();

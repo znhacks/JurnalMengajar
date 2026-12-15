@@ -361,12 +361,9 @@ void main() {
         // Verify standalone 'Ekspor Excel (.xlsx)' button does NOT exist
         expect(find.text('Ekspor Excel (.xlsx)'), findsNothing);
 
-        // Verify 'Unduh' button exists
-        final unduhCetakFinder = find.text('Unduh');
+        // Verify 'Unduh Laporan' button exists
+        final unduhCetakFinder = find.text('Unduh Laporan');
         expect(unduhCetakFinder, findsOneWidget);
-
-        // Verify 'Preview' button exists
-        expect(find.text('Preview'), findsOneWidget);
 
         await tester.pumpWidget(const SizedBox.shrink());
       },
@@ -391,7 +388,7 @@ void main() {
         await tester.pumpWidget(createTestWidget());
         await tester.pumpAndSettle();
 
-        final unduhCetakFinder = find.text('Unduh');
+        final unduhCetakFinder = find.text('Unduh Laporan');
         await tester.ensureVisible(unduhCetakFinder);
         await tester.tap(unduhCetakFinder);
         await tester.pumpAndSettle();

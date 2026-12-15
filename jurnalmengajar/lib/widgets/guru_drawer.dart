@@ -105,9 +105,11 @@ class GuruDrawerPanel extends StatelessWidget {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(10.r),
         ),
-        child: ListTile(
-          onTap: onTap,
-          dense: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            onTap: onTap,
+            dense: true,
           visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
           contentPadding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 0),
           leading: Icon(icon, color: resolvedIconColor, size: 20),
@@ -145,6 +147,7 @@ class GuruDrawerPanel extends StatelessWidget {
                         ),
                       )
                     : null),
+          ),
         ),
       );
     }
@@ -152,12 +155,17 @@ class GuruDrawerPanel extends StatelessWidget {
     final authProvider = context.watch<AuthProvider>();
     final currentUser = authProvider.currentUser;
     final warningProvider = context.watch<WarningLetterProvider>();
-    final scheduleProvider = context.watch<ScheduleProvider>();
+    ScheduleProvider? scheduleProvider;
+    try {
+      scheduleProvider = context.watch<ScheduleProvider>();
+    } catch (_) {
+      scheduleProvider = null;
+    }
 
     final unreadWarnings = WarningLetterGrouper.countPendingGroups(
       warnings: warningProvider.warningLetters,
       activeSchoolId: authProvider.activeSchoolId,
-      schedules: scheduleProvider.cachedTeacherSchedules,
+      schedules: scheduleProvider?.cachedTeacherSchedules ?? const [],
     );
 
     final isProfileReady = currentUser != null;
@@ -490,9 +498,11 @@ class GuruDrawerPanel extends StatelessWidget {
                 color: Colors.transparent,
                 borderRadius: BorderRadius.circular(10.r),
               ),
-              child: ListTile(
-                dense: true,
-                visualDensity: const VisualDensity(horizontal: -3, vertical: -4),
+              child: Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  dense: true,
+                  visualDensity: const VisualDensity(horizontal: -3, vertical: -4),
                 minVerticalPadding: 0,
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: 12.w,
@@ -525,6 +535,7 @@ class GuruDrawerPanel extends StatelessWidget {
                       themeProvider.toggleTheme(val);
                     },
                   ),
+                ),
                 ),
               ),
             );

@@ -101,13 +101,17 @@ class ReportVerificationService {
     final cleanToken = token.trim();
     if (cleanToken.isEmpty) return null;
 
-    final row = await Supabase.instance.client
-        .from(_table)
-        .select()
-        .eq('token', cleanToken)
-        .maybeSingle();
+    try {
+      final row = await Supabase.instance.client
+          .from(_table)
+          .select()
+          .eq('token', cleanToken)
+          .maybeSingle();
 
-    if (row == null) return null;
-    return ReportVerificationRecord.fromJson(row);
+      if (row == null) return null;
+      return ReportVerificationRecord.fromJson(row);
+    } catch (e) {
+      throw Exception('Gagal memuat data verifikasi dokumen: $e');
+    }
   }
 }

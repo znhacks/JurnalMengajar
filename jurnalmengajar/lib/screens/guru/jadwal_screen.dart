@@ -1921,19 +1921,91 @@ class _GuruJadwalScreenState extends State<GuruJadwalScreen> {
                                       ).colorScheme.onSurface,
                                     ),
                                   ),
-                                  Text(
-                                    selectedDayGroups.isEmpty
-                                        ? 'Tidak ada jam pelajaran'
-                                        : '${selectedDayGroups.length} Sesi Mengajar Terjadwal',
-                                    style: GoogleFonts.hankenGrotesk(
-                                      fontSize: 11.sp,
-                                      fontWeight: FontWeight.w500,
-                                      color: selectedDayGroups.isEmpty
-                                          ? Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant
-                                          : const Color(0xFF10B981),
-                                    ),
+                                  Builder(
+                                    builder: (context) {
+                                      final String statusLabel;
+                                      final Color statusColor;
+                                      if (selectedDayGroups.isEmpty) {
+                                        statusLabel = 'Tidak ada jam pelajaran';
+                                        statusColor = Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant;
+                                      } else {
+                                        final now = DateTime.now();
+                                        final todayOnly = DateTime(
+                                          now.year,
+                                          now.month,
+                                          now.day,
+                                        );
+                                        final selectedOnly = DateTime(
+                                          _selectedDay.year,
+                                          _selectedDay.month,
+                                          _selectedDay.day,
+                                        );
+                                        if (selectedOnly.isAfter(todayOnly)) {
+                                          statusLabel =
+                                              '${selectedDayGroups.length} Sesi Terjadwal';
+                                          statusColor = Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant;
+                                        } else {
+                                          final validJournals = journalProvider
+                                              .teacherJournals
+                                              .where(
+                                                (j) => j.status != 'rejected',
+                                              )
+                                              .toList();
+                                          int filledCount = 0;
+                                          for (final g in selectedDayGroups) {
+                                            final s = g.primarySchedule;
+                                            final hasMatch = validJournals.any(
+                                              (j) =>
+                                                  j.scheduleId == s.id ||
+                                                  g.scheduleIds.contains(
+                                                    j.scheduleId,
+                                                  ) ||
+                                                  (j.date.year == g.date.year &&
+                                                      j.date.month ==
+                                                          g.date.month &&
+                                                      j.date.day ==
+                                                          g.date.day &&
+                                                      j.classId == s.classId &&
+                                                      j.subjectId ==
+                                                          s.subjectId),
+                                            );
+                                            if (hasMatch) filledCount++;
+                                          }
+                                          if (filledCount == 0) {
+                                            statusLabel =
+                                                '${selectedDayGroups.length} Sesi Belum Diisi';
+                                            statusColor = const Color(
+                                              0xFFD97706,
+                                            );
+                                          } else if (filledCount <
+                                              selectedDayGroups.length) {
+                                            statusLabel =
+                                                '$filledCount/${selectedDayGroups.length} Sesi Sudah Diisi';
+                                            statusColor = const Color(
+                                              0xFFD97706,
+                                            );
+                                          } else {
+                                            statusLabel =
+                                                '${selectedDayGroups.length} Sesi Sudah Diisi';
+                                            statusColor = const Color(
+                                              0xFF10B981,
+                                            );
+                                          }
+                                        }
+                                      }
+                                      return Text(
+                                        statusLabel,
+                                        style: GoogleFonts.hankenGrotesk(
+                                          fontSize: 11.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: statusColor,
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ],
                               ),

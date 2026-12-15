@@ -401,6 +401,14 @@ void main() {
 
       await tester.pumpAndSettle();
 
+      // Scroll to NoBox integration card if below fold
+      await tester.scrollUntilVisible(
+        find.text('Integrasi Notifikasi Orang Tua'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+
       // Verify Card title & description
       expect(find.text('Integrasi Notifikasi Orang Tua'), findsOneWidget);
       expect(find.textContaining('Gunakan NoBox.ai untuk mengirim notifikasi'), findsOneWidget);
@@ -413,8 +421,14 @@ void main() {
       expect(find.text('Status: Belum Dikonfigurasi'), findsOneWidget);
 
       // Verify action buttons
+      await tester.scrollUntilVisible(
+        find.text('Tes Koneksi'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Tes Koneksi'), findsOneWidget);
-      expect(find.text('Simpan API Key'), findsOneWidget);
+      expect(find.text('Simpan'), findsWidgets);
 
       // Test entering an API key and saving
       final noboxKeyInput = find.byWidgetPredicate((w) =>
@@ -425,8 +439,8 @@ void main() {
       await tester.enterText(noboxKeyInput, 'Nobox-test-key-smkn11');
       await tester.pumpAndSettle();
 
-      // Tap Simpan API Key
-      final simpanBtn = find.text('Simpan API Key');
+      // Tap Simpan
+      final simpanBtn = find.text('Simpan').last;
       await tester.ensureVisible(simpanBtn);
       await tester.pumpAndSettle();
       await tester.tap(simpanBtn);

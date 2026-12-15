@@ -12,7 +12,12 @@
           "package_name": "com.example.jurnal_mengajar"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "491982982413-ginbo8224dmedv3au31klfihk2iok1fa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDdKbpO6vLwpPZcZqBCGZbfTorZuMBB6qo"
@@ -20,18 +25,28 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "491982982413-ginbo8224dmedv3au31klfihk2iok1fa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:491982982413:android:fe974721e0c8e7fa09b444",
+        "mobilesdk_app_id": "1:491982982413:android:aed291c75097c07c09b444",
         "android_client_info": {
-          "package_name": "com.example.jurnalmengajar"
+          "package_name": "com.jurnalmengajar.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "491982982413-ginbo8224dmedv3au31klfihk2iok1fa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDdKbpO6vLwpPZcZqBCGZbfTorZuMBB6qo"
@@ -39,7 +54,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "491982982413-ginbo8224dmedv3au31klfihk2iok1fa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

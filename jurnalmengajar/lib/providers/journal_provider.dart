@@ -348,19 +348,17 @@ class JournalProvider with ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
     try {
-      final finalModel = (_currentSchoolId != null && _currentSchoolId!.isNotEmpty && (model.schoolId == null || model.schoolId!.isEmpty))
+      final baseModel = (_currentSchoolId != null && _currentSchoolId!.isNotEmpty && (model.schoolId == null || model.schoolId!.isEmpty))
           ? model.copyWith(schoolId: _currentSchoolId)
           : model;
+      final effectiveId = (baseModel.id.isNotEmpty && AppHelper.isValidUuid(baseModel.id))
+          ? baseModel.id
+          : _uuid.v4();
+      final finalModel = baseModel.copyWith(id: effectiveId);
 
       // Jika offline, simpan langsung ke antrean Outbox
       if (ConnectivityService.instance.isOffline) {
-        final pendingId = (finalModel.id.isNotEmpty && AppHelper.isValidUuid(finalModel.id))
-            ? finalModel.id
-            : _uuid.v4();
-        final pendingModel = finalModel.copyWith(
-          id: pendingId,
-          isSyncPending: true,
-        );
+        final pendingModel = finalModel.copyWith(isSyncPending: true);
         await SyncQueueService.instance.enqueueJournal(
           journal: pendingModel,
           isUpdate: false,
@@ -381,8 +379,8 @@ class JournalProvider with ChangeNotifier {
         final bytesList = imageBytesList;
         final namesList = imageNamesList;
         final createdJournal = await journalRepository.getJournalForSchedule(
-          model.scheduleId,
-          date: model.date,
+          finalModel.scheduleId,
+          date: finalModel.date,
         );
         if (createdJournal != null) {
           try {
@@ -399,9 +397,12 @@ class JournalProvider with ChangeNotifier {
             await supabaseRepo.updateAttachmentUrl(createdJournal.id, uploadedUrls.join(','));
           } catch (storageError) {
             debugPrint('Gagal mengunggah lampiran: $storageError');
-            _errorMessage = 'Jurnal berhasil disimpan, namun lampiran gagal diunggah: ${storageError.toString().replaceAll('Exception: ', '')}';
             await loadAllJournals(_currentSchoolId);
-            if (model.teacherId.isNotEmpty) await loadTeacherJournals(model.teacherId);
+            if (finalModel.teacherId.isNotEmpty) {
+              await loadTeacherJournals(finalModel.teacherId);
+            }
+            _errorMessage = 'Jurnal berhasil disimpan, namun lampiran gagal diunggah: ${storageError.toString().replaceAll('Exception: ', '')}';
+            notifyListeners();
             return true;
           }
         }
@@ -423,12 +424,14 @@ class JournalProvider with ChangeNotifier {
 
       if (isNetworkIssue) {
         ConnectivityService.instance.reportOffline();
-        final pendingId = (model.id.isNotEmpty && AppHelper.isValidUuid(model.id))
-            ? model.id
+        final baseModel = (_currentSchoolId != null && _currentSchoolId!.isNotEmpty && (model.schoolId == null || model.schoolId!.isEmpty))
+            ? model.copyWith(schoolId: _currentSchoolId)
+            : model;
+        final pendingId = (baseModel.id.isNotEmpty && AppHelper.isValidUuid(baseModel.id))
+            ? baseModel.id
             : _uuid.v4();
-        final pendingModel = model.copyWith(
+        final pendingModel = baseModel.copyWith(
           id: pendingId,
-          schoolId: _currentSchoolId ?? model.schoolId,
           isSyncPending: true,
         );
         await SyncQueueService.instance.enqueueJournal(
@@ -501,9 +504,10 @@ class JournalProvider with ChangeNotifier {
           await supabaseRepo.updateAttachmentUrl(model.id, uploadedUrls.join(','));
         } catch (storageError) {
           debugPrint('Gagal mengunggah lampiran saat update: $storageError');
-          _errorMessage = 'Jurnal berhasil diperbarui, namun lampiran gagal diunggah: ${storageError.toString().replaceAll('Exception: ', '')}';
           await loadAllJournals(_currentSchoolId);
           if (model.teacherId.isNotEmpty) await loadTeacherJournals(model.teacherId);
+          _errorMessage = 'Jurnal berhasil diperbarui, namun lampiran gagal diunggah: ${storageError.toString().replaceAll('Exception: ', '')}';
+          notifyListeners();
           return true;
         }
       }

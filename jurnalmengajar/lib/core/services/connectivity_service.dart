@@ -12,9 +12,14 @@ class ConnectivityService with ChangeNotifier, WidgetsBindingObserver {
   factory ConnectivityService() => instance;
 
   ConnectivityService._internal() {
-    WidgetsBinding.instance.addObserver(this);
-    _startPeriodicCheck();
+    if (!_isFlutterTest) {
+      WidgetsBinding.instance.addObserver(this);
+      _startPeriodicCheck();
+    }
   }
+
+  static bool get _isFlutterTest =>
+      !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
 
   bool _isOffline = false;
   bool _justReconnected = false;

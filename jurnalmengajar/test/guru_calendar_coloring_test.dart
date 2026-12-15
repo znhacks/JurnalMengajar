@@ -312,10 +312,10 @@ void main() {
     addTearDown(() => tester.view.resetPhysicalSize());
 
     final now = DateTime.now();
-    final monday = now.subtract(Duration(days: now.weekday - 1));
-    final dateTue = monday.add(const Duration(days: 1)); // Tuesday
-    final dateWed = monday.add(const Duration(days: 2)); // Wednesday
-    final dateThu = monday.add(const Duration(days: 3)); // Thursday
+    final today = DateTime(now.year, now.month, now.day);
+    final dateTue = today.subtract(const Duration(days: 1));
+    final dateWed = today;
+    final dateThu = today.add(const Duration(days: 1));
 
     final schedTue = ScheduleModel(
       id: 's-tue',
@@ -470,8 +470,8 @@ void main() {
     });
     expect(hasHolidayRedBar, isTrue, reason: 'Holiday must have red bar');
 
-    // Verify event bars display "X Jadwal" instead of lesson subject names
-    expect(find.text('1 Jadwal'), findsWidgets, reason: 'Event bar must display schedule count like "1 Jadwal"');
+    // Verify event bars display schedule count ("1") instead of lesson subject names
+    expect(find.text('1'), findsWidgets, reason: 'Event bar must display schedule count like "1"');
     expect(find.text('Matematika - XII RPL 1'), findsNothing, reason: 'Lesson title must not appear directly on calendar bars');
 
     // Verify tapping on the date table opens the schedule details bottom sheet

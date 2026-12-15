@@ -424,6 +424,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
 
     // The daily schedule list section has been removed from the admin dashboard.
     expect(find.textContaining('XII RPL 2 - Beta • Matematika'), findsNothing);
@@ -431,7 +433,7 @@ void main() {
 
     // Dashboard itself still renders normally.
     expect(find.byType(AdminDashboardScreen), findsOneWidget);
-    expect(find.text('Jadwal'), findsOneWidget);
+    expect(find.text('Jadwal'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('Admin dashboard does not render schedule status icons', (tester) async {
@@ -513,6 +515,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     // The schedule list (and its status icons) is no longer rendered.

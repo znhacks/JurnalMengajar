@@ -12,6 +12,17 @@ import '../core/utils/network_resilience.dart';
 
 const _uuid = Uuid();
 
+/// Dilempar ketika update dijalankan tetapi tidak ada baris yang cocok di
+/// server (mis. jurnal yang dibuat offline dan diedit sebelum sempat sinkron).
+class JournalNotFoundException implements Exception {
+  final String journalId;
+
+  const JournalNotFoundException(this.journalId);
+
+  @override
+  String toString() => 'Jurnal $journalId tidak ditemukan di server.';
+}
+
 class SupabaseJournalRepository implements JournalRepository {
   final SupabaseClient _supabase;
 
@@ -339,12 +350,20 @@ class SupabaseJournalRepository implements JournalRepository {
 
       await _guardJournalWrite(schoolId: payload['school_id']?.toString());
 
-      await _supabase
+      // `.select()` wajib dipakai: PostgREST mengembalikan 204 tanpa error
+      // ketika filter tidak menemukan baris, sehingga jurnal yang belum pernah
+      // masuk server akan hilang diam-diam (lihat SyncQueueService).
+      final updated = await _supabase
           .from(SupabaseConstants.tableJournals)
           .update(payload)
-          .eq(SupabaseConstants.fieldId, model.id);
+          .eq(SupabaseConstants.fieldId, model.id)
+          .select(SupabaseConstants.fieldId);
+      if (updated.isEmpty) {
+        throw JournalNotFoundException(model.id);
+      }
     } catch (e) {
       if (e is JournalWriteBlockedException) rethrow;
+      if (e is JournalNotFoundException) rethrow;
       throw Exception('Gagal memperbarui jurnal: $e');
     }
   }

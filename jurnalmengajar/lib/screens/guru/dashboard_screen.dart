@@ -626,9 +626,13 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
 
     final unfinishedMonthSchedules = groupedMonthSchedules.where((group) {
       final s = group.primarySchedule;
-      if (journalsByScheduleId.containsKey(s.id)) return false;
+      final primaryJournal = journalsByScheduleId[s.id];
+      if (primaryJournal != null && primaryJournal.status != 'rejected') {
+        return false;
+      }
       for (final sid in group.scheduleIds) {
-        if (journalsByScheduleId.containsKey(sid)) return false;
+        final journal = journalsByScheduleId[sid];
+        if (journal != null && journal.status != 'rejected') return false;
       }
       final gKey =
           '${group.date.year}-${group.date.month.toString().padLeft(2, '0')}-${group.date.day.toString().padLeft(2, '0')}';
@@ -638,7 +642,9 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
       final dateJournals = journalsByDate[gKey];
       if (dateJournals != null) {
         for (final j in dateJournals) {
-          if (j.classId == group.classId && j.subjectId == group.subjectId) {
+          if (j.classId == group.classId &&
+              j.subjectId == group.subjectId &&
+              j.status != 'rejected') {
             return false;
           }
         }
@@ -1396,20 +1402,20 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
                   fontWeight = FontWeight.w700;
                   bottomIndicator = SizedBox(height: 3.h);
                 } else {
-                  // Memiliki jadwal: berwarna hijau
+                  // Memiliki jadwal namun belum lengkap: berwarna amber
                   circleDecoration = BoxDecoration(
                     color: const Color(
-                      0xFF10B981,
+                      0xFFD97706,
                     ).withValues(alpha: isDark ? 0.22 : 0.15),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: const Color(0xFF10B981),
+                      color: const Color(0xFFD97706),
                       width: 1.5,
                     ),
                   );
                   textColor = isDark
-                      ? const Color(0xFF6EE7B7)
-                      : const Color(0xFF047857);
+                      ? const Color(0xFFFCD34D)
+                      : const Color(0xFFB45309);
                   fontWeight = FontWeight.w700;
                   bottomIndicator = SizedBox(height: 3.h);
                 }

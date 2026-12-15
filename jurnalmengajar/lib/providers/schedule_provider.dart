@@ -18,6 +18,7 @@ class ScheduleProvider with ChangeNotifier {
   String? _cachedTeacherId;
   DateTime? _cachedSelectedDate;
   String? _currentSchoolId;
+  String? _currentPeriodId;
   bool _isLoading = false;
   String? _errorMessage;
   bool _isAllSchedulesLoaded = false;
@@ -168,12 +169,16 @@ class ScheduleProvider with ChangeNotifier {
       _cachedTeacherSchedules.clear();
       _cachedTeacherId = null;
       _cachedSelectedDate = null;
+      _currentPeriodId = null;
       _isAllSchedulesLoaded = false;
       _errorMessage = null;
       debugPrint('[RUNTIME_DEBUG:SCHEDULE_PROVIDER] Switched school context from "$_currentSchoolId" to "$cleanSchoolId". In-memory schedules purged.');
     }
 
     _currentSchoolId = cleanSchoolId ?? _currentSchoolId;
+    if (targetPeriodId != null && targetPeriodId.isNotEmpty) {
+      _currentPeriodId = targetPeriodId;
+    }
     _errorMessage = null;
     final int sequence = ++_loadSequence;
 
@@ -494,7 +499,7 @@ class ScheduleProvider with ChangeNotifier {
 
   void _syncDiskCache() {
     try {
-      final sKey = _currentSchoolId ?? 'default';
+      final sKey = '${_currentSchoolId ?? "default"}${_currentPeriodId != null && _currentPeriodId!.isNotEmpty ? "_$_currentPeriodId" : ""}';
       CacheService().save('schedules_$sKey', _schedules.map((e) => e.toJson()).toList());
       if (_cachedTeacherId != null) {
         final scopedKey = 'teacher_schedules_${_currentSchoolId ?? "all"}_$_cachedTeacherId';

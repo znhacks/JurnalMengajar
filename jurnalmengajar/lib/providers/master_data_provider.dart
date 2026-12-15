@@ -39,6 +39,7 @@ class MasterDataProvider with ChangeNotifier {
   List<ClassModel> _classes = [];
   List<TeacherModel> _teachers = [];
   List<StudentModel> _students = [];
+  String? _currentStudentsClassId;
   List<SchoolModel> _schools = [];
   String? _currentSchoolId;
 
@@ -875,6 +876,10 @@ class MasterDataProvider with ChangeNotifier {
   // Students.
   Future<void> loadStudentsForClass(String classId) async {
     final cacheKey = 'students_$classId';
+    if (_currentStudentsClassId != classId) {
+      _currentStudentsClassId = classId;
+      _students = [];
+    }
     if (_students.isEmpty) {
       try {
         final cached = await CacheService().loadList(cacheKey);

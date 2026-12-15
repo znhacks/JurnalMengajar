@@ -363,7 +363,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Realisasi Mengajar — Pak Heru'), findsOneWidget);
+        expect(find.text('Realisasi Mengajar: Pak Heru'), findsOneWidget);
         // Only Pak Heru's 1 session and 1 journal counted for this class
         expect(find.text('1 / 1 Jurnal'), findsOneWidget);
       },

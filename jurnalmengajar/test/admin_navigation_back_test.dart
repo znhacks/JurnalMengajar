@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -277,6 +278,7 @@ void main() {
     MasterDataProvider? master,
     JournalProvider? journal,
     ScheduleProvider? schedule,
+    Size designSize = const Size(375, 812),
   }) {
     final router = GoRouter(
       initialLocation: '/test-screen',
@@ -304,7 +306,7 @@ void main() {
         ),
       ],
       child: ScreenUtilInit(
-        designSize: const Size(375, 812),
+        designSize: designSize,
         builder: (context, _) => MaterialApp.router(
           routerConfig: router,
         ),
@@ -457,51 +459,53 @@ void main() {
     });
 
     testWidgets('Admin screens render Menu button with menu_rounded & tooltip "Menu"', (tester) async {
-      tester.view.physicalSize = const Size(1200, 2400);
+      await initializeDateFormatting('id_ID', null);
+      tester.view.physicalSize = const Size(900, 1800);
       tester.view.devicePixelRatio = 1.0;
+      const testDesignSize = Size(900, 1800);
       addTearDown(() {
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
       });
 
       // 1. AdminJurnalListScreen
-      await tester.pumpWidget(createTestApp(child: const AdminJurnalListScreen()));
+      await tester.pumpWidget(createTestApp(child: const AdminJurnalListScreen(), designSize: testDesignSize));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
       expect(find.byTooltip('Menu'), findsOneWidget);
 
       // 2. MasterSubjectScreen
-      await tester.pumpWidget(createTestApp(child: const MasterSubjectScreen()));
+      await tester.pumpWidget(createTestApp(child: const MasterSubjectScreen(), designSize: testDesignSize));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
       expect(find.byTooltip('Menu'), findsOneWidget);
 
       // 3. MasterHourScreen
-      await tester.pumpWidget(createTestApp(child: const MasterHourScreen()));
+      await tester.pumpWidget(createTestApp(child: const MasterHourScreen(), designSize: testDesignSize));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
       expect(find.byTooltip('Menu'), findsOneWidget);
 
       // 4. MasterClassScreen
-      await tester.pumpWidget(createTestApp(child: const MasterClassScreen()));
+      await tester.pumpWidget(createTestApp(child: const MasterClassScreen(), designSize: testDesignSize));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
       expect(find.byTooltip('Menu'), findsOneWidget);
 
       // 5. MasterTeacherScreen
-      await tester.pumpWidget(createTestApp(child: const MasterTeacherScreen()));
+      await tester.pumpWidget(createTestApp(child: const MasterTeacherScreen(), designSize: testDesignSize));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
       expect(find.byTooltip('Menu'), findsOneWidget);
 
       // 6. MasterUserScreen
-      await tester.pumpWidget(createTestApp(child: const MasterUserScreen()));
+      await tester.pumpWidget(createTestApp(child: const MasterUserScreen(), designSize: testDesignSize));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
       expect(find.byTooltip('Menu'), findsOneWidget);
 
       // 7. MasterPeriodScreen
-      await tester.pumpWidget(createTestApp(child: const MasterPeriodScreen()));
+      await tester.pumpWidget(createTestApp(child: const MasterPeriodScreen(), designSize: testDesignSize));
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
       expect(find.byTooltip('Menu'), findsOneWidget);

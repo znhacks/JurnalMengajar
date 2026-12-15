@@ -196,9 +196,15 @@ class SyncQueueService with ChangeNotifier {
       }
     }
 
+    final hasPendingCreate = _queue.any(
+      (q) => q.scheduleId == journal.scheduleId && q.action == 'CREATE_JOURNAL',
+    );
+    final effectiveAction =
+        (isUpdate && !hasPendingCreate) ? 'UPDATE_JOURNAL' : 'CREATE_JOURNAL';
+
     final item = SyncQueueItem(
       id: 'sync_${DateTime.now().millisecondsSinceEpoch}_${journal.scheduleId}',
-      action: isUpdate ? 'UPDATE_JOURNAL' : 'CREATE_JOURNAL',
+      action: effectiveAction,
       journalData: journal.toJson(),
       imageFilePaths: filePaths,
       base64Images: base64Images,
@@ -239,150 +245,152 @@ class SyncQueueService with ChangeNotifier {
 
     debugPrint('[SyncQueueService] Starting sync for ${_queue.length} pending items...');
 
-    final List<SyncQueueItem> itemsToProcess = List.from(_queue);
+    try {
+      final List<SyncQueueItem> itemsToProcess = List.from(_queue);
 
-    for (final item in itemsToProcess) {
-      if (!ConnectivityService.instance.isOnline) {
-        debugPrint('[SyncQueueService] Connection lost during sync. Pausing queue.');
-        break;
-      }
-
-      item.status = 'syncing';
-      notifyListeners();
-
-      try {
-        final rawMap = Map<String, dynamic>.from(item.journalData);
-        rawMap.remove('is_sync_pending');
-        final currentId = rawMap['id']?.toString() ?? '';
-        final validId = AppHelper.isValidUuid(currentId) ? currentId : const Uuid().v4();
-        rawMap['id'] = validId;
-        item.journalData['id'] = validId;
-
-        final journalModel = JournalModel.fromJson(rawMap).copyWith(
-          isSyncPending: false,
-        );
-
-        // 1. Simpan baris data jurnal ke database Supabase terlebih dahulu
-        // Ini memastikan foreign-key dan policy RLS pada bucket storage 'journal-attachments'
-        // dapat memverifikasi kepemilikan jurnal sebelum upload foto dijalankan.
-        if (item.action == 'UPDATE_JOURNAL' && journalModel.id.isNotEmpty) {
-          try {
-            await repo.update(journalModel);
-          } catch (_) {
-            await repo.create(journalModel);
-          }
-        } else {
-          try {
-            await repo.create(journalModel);
-          } catch (_) {
-            await repo.update(journalModel);
-          }
+      for (final item in itemsToProcess) {
+        if (!ConnectivityService.instance.isOnline) {
+          debugPrint('[SyncQueueService] Connection lost during sync. Pausing queue.');
+          break;
         }
 
-        // 2. Upload lampiran gambar dari file fisik lokal atau fallback base64
-        String? finalAttachmentUrl = journalModel.attachmentUrl;
-        final hasFiles = item.imageFilePaths.isNotEmpty;
-        final hasBase64 = item.base64Images.isNotEmpty;
+        item.status = 'syncing';
+        notifyListeners();
 
-        if ((hasFiles || hasBase64) && repo is SupabaseJournalRepository) {
-          final uploadedUrls = <String>[];
-          final count = hasFiles ? item.imageFilePaths.length : item.base64Images.length;
-          Object? firstImageError;
+        try {
+          final rawMap = Map<String, dynamic>.from(item.journalData);
+          rawMap.remove('is_sync_pending');
+          final currentId = rawMap['id']?.toString() ?? '';
+          final validId = AppHelper.isValidUuid(currentId) ? currentId : const Uuid().v4();
+          rawMap['id'] = validId;
+          item.journalData['id'] = validId;
 
-          for (int i = 0; i < count && i < 3; i++) {
+          final journalModel = JournalModel.fromJson(rawMap).copyWith(
+            isSyncPending: false,
+          );
+
+          // 1. Simpan baris data jurnal ke database Supabase terlebih dahulu
+          // Ini memastikan foreign-key dan policy RLS pada bucket storage 'journal-attachments'
+          // dapat memverifikasi kepemilikan jurnal sebelum upload foto dijalankan.
+          if (item.action == 'UPDATE_JOURNAL' && journalModel.id.isNotEmpty) {
             try {
-              Uint8List? bytes;
-              final name = i < item.imageNames.length
-                  ? item.imageNames[i]
-                  : 'lampiran_${i + 1}.jpg';
-
-              if (hasFiles && i < item.imageFilePaths.length) {
-                final file = File(item.imageFilePaths[i]);
-                if (await file.exists()) {
-                  bytes = await file.readAsBytes();
-                }
-              }
-              if (bytes == null && hasBase64 && i < item.base64Images.length) {
-                bytes = base64Decode(item.base64Images[i]);
-              }
-
-              if (bytes != null) {
-                final url = await repo.uploadAttachment(
-                  bytes,
-                  name,
-                  journalModel.id,
-                  suffix: '_${i + 1}',
-                );
-                uploadedUrls.add(url);
-              }
-            } catch (imgErr) {
-              debugPrint('[SyncQueueService] Error uploading queued image: $imgErr');
-              firstImageError ??= imgErr;
+              await repo.update(journalModel);
+            } catch (_) {
+              await repo.create(journalModel);
+            }
+          } else {
+            try {
+              await repo.create(journalModel);
+            } catch (_) {
+              await repo.update(journalModel);
             }
           }
-          if (uploadedUrls.isNotEmpty) {
-            finalAttachmentUrl = uploadedUrls.join(',');
-            await repo.updateAttachmentUrl(journalModel.id, finalAttachmentUrl);
+
+          // 2. Upload lampiran gambar dari file fisik lokal atau fallback base64
+          String? finalAttachmentUrl = journalModel.attachmentUrl;
+          final hasFiles = item.imageFilePaths.isNotEmpty;
+          final hasBase64 = item.base64Images.isNotEmpty;
+
+          if ((hasFiles || hasBase64) && repo is SupabaseJournalRepository) {
+            final uploadedUrls = <String>[];
+            final count = hasFiles ? item.imageFilePaths.length : item.base64Images.length;
+            Object? firstImageError;
+
+            for (int i = 0; i < count && i < 3; i++) {
+              try {
+                Uint8List? bytes;
+                final name = i < item.imageNames.length
+                    ? item.imageNames[i]
+                    : 'lampiran_${i + 1}.jpg';
+
+                if (hasFiles && i < item.imageFilePaths.length) {
+                  final file = File(item.imageFilePaths[i]);
+                  if (await file.exists()) {
+                    bytes = await file.readAsBytes();
+                  }
+                }
+                if (bytes == null && hasBase64 && i < item.base64Images.length) {
+                  bytes = base64Decode(item.base64Images[i]);
+                }
+
+                if (bytes != null) {
+                  final url = await repo.uploadAttachment(
+                    bytes,
+                    name,
+                    journalModel.id,
+                    suffix: '_${i + 1}',
+                  );
+                  uploadedUrls.add(url);
+                }
+              } catch (imgErr) {
+                debugPrint('[SyncQueueService] Error uploading queued image: $imgErr');
+                firstImageError ??= imgErr;
+              }
+            }
+            if (uploadedUrls.isNotEmpty) {
+              finalAttachmentUrl = uploadedUrls.join(',');
+              await repo.updateAttachmentUrl(journalModel.id, finalAttachmentUrl);
+            }
+            if (firstImageError != null) {
+              throw firstImageError;
+            }
           }
-          if (firstImageError != null) {
-            throw firstImageError;
+
+          // Hapus file fisik lokal setelah seluruh data & lampiran berhasil tersinkron
+          await _deleteLocalFiles(item.imageFilePaths);
+
+          _queue.removeWhere((q) => q.id == item.id);
+          await _persistQueue();
+          debugPrint('[SyncQueueService] Successfully synced journal for schedule ${item.scheduleId}');
+
+          if (onJournalSynced != null) {
+            onJournalSynced(item.scheduleId, journalModel.id);
           }
-        }
+        } catch (e) {
+          debugPrint('[SyncQueueService] Error syncing item ${item.id}: $e');
+          item.retryCount++;
+          final errStr = e.toString().toLowerCase();
 
-        // Hapus file fisik lokal setelah seluruh data & lampiran berhasil tersinkron
-        await _deleteLocalFiles(item.imageFilePaths);
+          final isAuthIssue = errStr.contains('401') ||
+              errStr.contains('unauthorized') ||
+              errStr.contains('jwt expired') ||
+              errStr.contains('invalid token');
 
-        _queue.removeWhere((q) => q.id == item.id);
-        await _persistQueue();
-        debugPrint('[SyncQueueService] Successfully synced journal for schedule ${item.scheduleId}');
+          final isNetworkIssue = errStr.contains('socketexception') ||
+              errStr.contains('clientexception') ||
+              errStr.contains('timeout') ||
+              errStr.contains('network') ||
+              errStr.contains('failed host lookup') ||
+              errStr.contains('handshake');
 
-        if (onJournalSynced != null) {
-          onJournalSynced(item.scheduleId, journalModel.id);
-        }
-      } catch (e) {
-        debugPrint('[SyncQueueService] Error syncing item ${item.id}: $e');
-        item.retryCount++;
-        final errStr = e.toString().toLowerCase();
-
-        final isAuthIssue = errStr.contains('401') ||
-            errStr.contains('unauthorized') ||
-            errStr.contains('jwt expired') ||
-            errStr.contains('invalid token');
-
-        final isNetworkIssue = errStr.contains('socketexception') ||
-            errStr.contains('clientexception') ||
-            errStr.contains('timeout') ||
-            errStr.contains('network') ||
-            errStr.contains('failed host lookup') ||
-            errStr.contains('handshake');
-
-        if (isAuthIssue) {
-          try {
-            debugPrint('[SyncQueueService] Session expired. Attempting refreshSession...');
-            await Supabase.instance.client.auth.refreshSession();
+          if (isAuthIssue) {
+            try {
+              debugPrint('[SyncQueueService] Session expired. Attempting refreshSession...');
+              await Supabase.instance.client.auth.refreshSession();
+              item.status = 'pending';
+              item.lastError = 'Sesi diperbarui, antrean akan dicoba kembali.';
+              break;
+            } catch (authErr) {
+              item.status = 'failed';
+              item.lastError = 'Sesi masuk kedaluwarsa. Silakan login kembali.';
+            }
+          } else if (isNetworkIssue) {
             item.status = 'pending';
-            item.lastError = 'Sesi diperbarui, antrean akan dicoba kembali.';
-            break;
-          } catch (authErr) {
+            item.lastError = 'Koneksi terputus saat sinkronisasi.';
+            ConnectivityService.instance.reportOffline();
+            break; // Hentikan loop jika koneksi terputus
+          } else {
+            // Error validasi / database
             item.status = 'failed';
-            item.lastError = 'Sesi masuk kedaluwarsa. Silakan login kembali.';
+            item.lastError = e.toString().replaceAll('Exception: ', '');
           }
-        } else if (isNetworkIssue) {
-          item.status = 'pending';
-          item.lastError = 'Koneksi terputus saat sinkronisasi.';
-          ConnectivityService.instance.reportOffline();
-          break; // Hentikan loop jika koneksi terputus
-        } else {
-          // Error validasi / database
-          item.status = 'failed';
-          item.lastError = e.toString().replaceAll('Exception: ', '');
         }
       }
+    } finally {
+      _isSyncing = false;
+      await _persistQueue();
+      notifyListeners();
     }
-
-    _isSyncing = false;
-    await _persistQueue();
-    notifyListeners();
   }
 
   /// Mencoba ulang sinkronisasi untuk item yang berstatus gagal

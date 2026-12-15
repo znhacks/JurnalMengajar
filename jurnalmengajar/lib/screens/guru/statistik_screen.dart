@@ -449,23 +449,29 @@ class _GuruStatistikScreenState extends State<GuruStatistikScreen> {
                       padding: EdgeInsets.symmetric(vertical: 8.h),
                       tooltip: 'Bulan Sebelumnya',
                     ),
-                    InkWell(
-                      onTap: _showMonthPicker,
-                      borderRadius: BorderRadius.circular(8.r),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 10.w,
-                          vertical: 6.h,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _getMonthName(_selectedMonth),
-                              style: GoogleFonts.hankenGrotesk(
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w800,
-                                color: textPrimary,
+                    Flexible(
+                      child: InkWell(
+                        onTap: _showMonthPicker,
+                        borderRadius: BorderRadius.circular(8.r),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.w,
+                            vertical: 6.h,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                            Flexible(
+                              child: Text(
+                                _getMonthName(_selectedMonth),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.hankenGrotesk(
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w800,
+                                  color: textPrimary,
+                                ),
                               ),
                             ),
                             SizedBox(width: 4.w),
@@ -474,7 +480,8 @@ class _GuruStatistikScreenState extends State<GuruStatistikScreen> {
                               size: 20.sp,
                               color: AppTheme.primaryColor,
                             ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),

@@ -789,9 +789,9 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                   subjectId: otherSched.subjectId,
                   teacherId: otherSched.teacherId,
                   material: absenceLabel,
-                  sickCount: 0,
-                  permissionCount: 0,
-                  alphaCount: 0,
+                  sickCount: existingOther.sickCount,
+                  permissionCount: existingOther.permissionCount,
+                  alphaCount: existingOther.alphaCount,
                   note: finalNote,
                   attachment: sharedAttachment,
                   attachmentUrl: uploadedUrl,
@@ -1250,6 +1250,15 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
             );
           }
         }
+      }
+    } catch (e) {
+      debugPrint('Error submit form jurnal: $e');
+      if (mounted) {
+        AppHelper.showSnackBar(
+          context,
+          'Terjadi kesalahan saat menyimpan jurnal: ${e.toString().replaceAll('Exception: ', '')}',
+          isError: true,
+        );
       }
     } finally {
       if (mounted) {
@@ -1779,7 +1788,9 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                                   : const Color(0xFF93C5FD),
                             ),
                           ),
-                          child: CheckboxListTile(
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: CheckboxListTile(
                             value: _applyToAllSchedulesToday,
                             onChanged: (val) {
                               setState(() {
@@ -1811,6 +1822,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 8.w,
                               vertical: 2.h,
+                            ),
                             ),
                           ),
                         );

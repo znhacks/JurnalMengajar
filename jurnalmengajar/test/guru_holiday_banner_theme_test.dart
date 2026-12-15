@@ -376,7 +376,7 @@ void main() {
       if (w is Container && w.decoration is BoxDecoration) {
         final d = w.decoration as BoxDecoration;
         return d.borderRadius == BorderRadius.circular(20.r) &&
-            w.margin == EdgeInsets.only(bottom: 16.h);
+            w.margin == EdgeInsets.only(bottom: 12.h);
       }
       return false;
     });
@@ -451,7 +451,7 @@ void main() {
       if (w is Container && w.decoration is BoxDecoration) {
         final d = w.decoration as BoxDecoration;
         return d.borderRadius == BorderRadius.circular(20.r) &&
-            w.margin == EdgeInsets.only(bottom: 16.h);
+            w.margin == EdgeInsets.only(bottom: 12.h);
       }
       return false;
     });

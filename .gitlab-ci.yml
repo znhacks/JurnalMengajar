@@ -50,6 +50,17 @@ analyze:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
 
+test:
+  stage: analyze
+  image: $FLUTTER_IMAGE
+  needs:
+    - job: install
+  script:
+    - cd jurnalmengajar
+    - flutter test --reporter compact
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
 build:
   stage: build
   image: $FLUTTER_IMAGE
@@ -62,6 +73,7 @@ build:
   needs:
     - job: install
     - job: analyze
+    - job: test
   script:
     - cd jurnalmengajar
     - echo "=== Flutter web build ($(date -u +%H:%M:%S) UTC) ==="

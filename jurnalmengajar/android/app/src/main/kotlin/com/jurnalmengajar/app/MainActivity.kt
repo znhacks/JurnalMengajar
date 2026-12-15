@@ -1,4 +1,4 @@
-package com.example.jurnalmengajar
+package com.jurnalmengajar.app
 
 import io.flutter.embedding.android.FlutterActivity
 

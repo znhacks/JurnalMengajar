@@ -1853,17 +1853,20 @@ class AuthProvider with ChangeNotifier {
       await prefs.remove(_kActiveSchoolIdKey);
       await prefs.remove(_kActiveRoleKey);
     } catch (_) {}
-    await authRepository.logout();
-    _currentUser = null;
-    _activeSchoolId = null;
-    _activeSchoolName = 'Sekolah';
-    _activeRole = 'guru';
-    _activeSchool = null;
-    _userMemberships = [];
-    _pendingMemberships = [];
-    _inactiveMemberships = [];
-    _isLoading = false;
-    notifyListeners();
+    try {
+      await authRepository.logout();
+    } finally {
+      _currentUser = null;
+      _activeSchoolId = null;
+      _activeSchoolName = 'Sekolah';
+      _activeRole = 'guru';
+      _activeSchool = null;
+      _userMemberships = [];
+      _pendingMemberships = [];
+      _inactiveMemberships = [];
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   Future<void> updateFcmToken(String token) async {

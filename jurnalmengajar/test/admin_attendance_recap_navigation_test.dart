@@ -119,7 +119,7 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Rekap Kehadiran'), findsOneWidget);
+    expect(find.text('Kehadiran'), findsOneWidget);
     expect(find.byIcon(Icons.fact_check_rounded), findsOneWidget);
   });
 
@@ -154,6 +154,6 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Rekap Kehadiran'), findsNothing);
+    expect(find.text('Kehadiran'), findsNothing);
   });
 }

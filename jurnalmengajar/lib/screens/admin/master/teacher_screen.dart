@@ -502,7 +502,7 @@ class _MasterTeacherScreenState extends State<MasterTeacherScreen> {
                       labelText: 'Email',
                       hintText: 'Contoh: guru@jurnal.com',
                       helperText:
-                          'Email digunakan guru untuk login (default pass: password123)',
+                          'Email ini digunakan guru untuk masuk. Guru membuat password saat mendaftar.',
                     ),
                   ),
                   SizedBox(height: 12.h),

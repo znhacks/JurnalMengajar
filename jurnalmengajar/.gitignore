@@ -43,6 +43,9 @@ app.*.dna
 # Credentials & Service Accounts
 assets/api/
 supabase/.temp/
+android/key.properties
+*.jks
+*.keystore
 
 # Android Studio will place build artifacts here
 /android/app/debug

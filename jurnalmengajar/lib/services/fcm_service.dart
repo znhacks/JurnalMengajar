@@ -69,7 +69,7 @@ class FcmService {
 
     // 3. Initialize Local Notifications for Foreground Display
     const initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/launcher_icon');
+        AndroidInitializationSettings('@drawable/ic_stat_notification');
     const initializationSettingsIOS = DarwinInitializationSettings();
     const initializationSettings = InitializationSettings(
       android: initializationSettingsAndroid,
@@ -145,11 +145,12 @@ class FcmService {
     await syncToken(authProvider);
 
     _fcm.onTokenRefresh.listen((newToken) async {
-      debugPrint('================================================');
-      debugPrint('🔥 [FCM TOKEN REFRESHED]: $newToken');
-      debugPrint('================================================');
       if (authProvider != null && authProvider.isAuthenticated) {
-        await authProvider.updateFcmToken(newToken);
+        try {
+          await authProvider.updateFcmToken(newToken);
+        } catch (e) {
+          if (kDebugMode) debugPrint('FCM token sync failed: $e');
+        }
       }
     });
   }
@@ -160,22 +161,17 @@ class FcmService {
     try {
       final token = await _fcm.getToken();
       if (token != null) {
-        debugPrint('================================================');
-        debugPrint('🔥 [FCM REGISTRATION TOKEN FOR TESTING]:');
-        debugPrint(token);
-        debugPrint('================================================');
-
         final userId = authProvider?.currentUser?.id ?? Supabase.instance.client.auth.currentUser?.id;
         if (userId != null && userId.isNotEmpty) {
           await Supabase.instance.client
               .from('users')
               .update({'fcm_token': token})
               .eq('id', userId);
-          debugPrint('✅ FCM Token successfully synced to Supabase users table for user: $userId');
+          if (kDebugMode) debugPrint('FCM token synced for authenticated user.');
         }
       }
     } catch (e) {
-      debugPrint('Error fetching or syncing FCM Token: $e');
+      if (kDebugMode) debugPrint('FCM token sync failed: $e');
     }
   }
 

@@ -222,13 +222,15 @@ class FakeJournalRepo implements JournalRepository {
 }
 
 class FakeScheduleRepo implements ScheduleRepository {
+  final List<ScheduleModel> schedules = [];
   @override
-  Future<List<ScheduleModel>> getAll([String? schoolId]) async => [];
+  Future<List<ScheduleModel>> getAll([String? schoolId]) async =>
+      List.from(schedules);
   @override
   Future<List<ScheduleModel>> getSchedulesForTeacher(
     String teacherId, {
     DateTime? date,
-  }) async => [];
+  }) async => List.from(schedules);
   @override
   Future<void> create(ScheduleModel schedule) async {}
   @override
@@ -401,8 +403,10 @@ void main() {
       masterProvider.classes.add(testClass);
       masterProvider.subjects.add(testSubject);
 
+      final scheduleRepo = FakeScheduleRepo()
+        ..schedules.addAll([schedule1, schedule2]);
       final scheduleProvider = ScheduleProvider(
-        scheduleRepository: FakeScheduleRepo(),
+        scheduleRepository: scheduleRepo,
       );
       scheduleProvider.cachedTeacherSchedules.addAll([schedule1, schedule2]);
 

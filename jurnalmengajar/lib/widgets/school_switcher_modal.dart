@@ -271,10 +271,12 @@ class SchoolSwitcherModal extends StatelessWidget {
                         width: isSelected ? 2 : 1,
                       ),
                     ),
-                    child: ListTile(
-                      contentPadding: EdgeInsets.symmetric(
-                          horizontal: 16.w,
-                          vertical: item.status == 'requested_exit' ? 8.h : 4.h),
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
+                        contentPadding: EdgeInsets.symmetric(
+                            horizontal: 16.w,
+                            vertical: item.status == 'requested_exit' ? 8.h : 4.h),
                       onTap: () {
                         if (isSelected) {
                           Navigator.pop(context);
@@ -413,6 +415,7 @@ class SchoolSwitcherModal extends StatelessWidget {
                                 ),
                               )
                             : null,
+                        ),
                       ),
                     );
                   },

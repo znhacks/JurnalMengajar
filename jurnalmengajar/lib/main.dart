@@ -41,9 +41,23 @@ import 'widgets/offline_indicator_wrapper.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'services/fcm_service.dart';
+import 'core/services/sync_queue_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    if (kDebugMode) {
+      debugPrint('[FlutterError] ${details.exceptionAsString()}');
+    }
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    if (kDebugMode) {
+      debugPrint('[UnhandledError] $error');
+      debugPrintStack(stackTrace: stack);
+    }
+    return true;
+  };
   usePathUrlStrategy();
   GoRouter.optionURLReflectsImperativeAPIs = true;
 
@@ -167,6 +181,7 @@ class _JurnalMengajarAppState extends State<JurnalMengajarApp> {
     if (currentUserId == null || prevUserId != null) {
       Provider.of<ScheduleProvider>(context, listen: false).reset();
       Provider.of<JournalProvider>(context, listen: false).reset();
+      SyncQueueService.instance.clearQueue();
     }
   }
 
