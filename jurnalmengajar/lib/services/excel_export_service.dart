@@ -619,7 +619,7 @@ class ExcelExportService {
 
       final row = [
         IntCellValue(i + 1),
-        TextCellValue(s.name.trim().isNotEmpty ? s.name.trim() : '-'),
+        TextCellValue(s.displayName.isNotEmpty ? s.displayName : '-'),
         TextCellValue(s.nis != null && s.nis!.trim().isNotEmpty ? s.nis!.trim() : '-'),
         TextCellValue(genderLabel),
         TextCellValue(s.parentPhoneNumber != null && s.parentPhoneNumber!.trim().isNotEmpty
@@ -777,7 +777,7 @@ class ExcelExportService {
 
       final row = [
         IntCellValue(i + 1),
-        TextCellValue(s.name.trim().isNotEmpty ? s.name.trim() : '-'),
+        TextCellValue(s.displayName.isNotEmpty ? s.displayName : '-'),
         TextCellValue(s.nis != null && s.nis!.trim().isNotEmpty ? s.nis!.trim() : '-'),
         TextCellValue(genderLabel),
         IntCellValue(summary.presentCount),

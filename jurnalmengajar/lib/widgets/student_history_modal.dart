@@ -169,7 +169,7 @@ class _StudentHistorySheetState extends State<_StudentHistorySheet> {
                       ),
                       SizedBox(height: 2.h),
                       Text(
-                        widget.student.name,
+                        widget.student.displayName,
                         style: GoogleFonts.hankenGrotesk(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600,

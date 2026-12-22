@@ -192,6 +192,7 @@ void main() {
     test('toStudentModel converts StudentImportItem to StudentModel accurately', () {
       final item = StudentImportItem(
         name: ' Rina Marlina ',
+        nickname: ' Rina ',
         nis: ' 2005 ',
         gender: 'P',
         parentPhoneNumber: ' 0812998877 ',
@@ -199,11 +200,48 @@ void main() {
 
       final model = item.toStudentModel(classId: 'class-abc', schoolId: 'school-xyz');
       expect(model.name, 'Rina Marlina');
+      expect(model.nickname, 'Rina');
+      expect(model.displayName, 'Rina Marlina (Rina)');
       expect(model.nis, '2005');
       expect(model.gender, 'P');
       expect(model.parentPhoneNumber, '0812998877');
       expect(model.classId, 'class-abc');
       expect(model.schoolId, 'school-xyz');
+    });
+
+    test('parseExcelBytes reads separate nickname column', () {
+      final excel = Excel.createExcel();
+      final sheet = excel['Sheet1'];
+
+      sheet.appendRow([
+        TextCellValue('No'),
+        TextCellValue('Nama Siswa'),
+        TextCellValue('Nama Panggilan'),
+        TextCellValue('NIS'),
+        TextCellValue('Jenis Kelamin'),
+      ]);
+      sheet.appendRow([
+        IntCellValue(1),
+        TextCellValue('Jota Kurnia'),
+        TextCellValue('Jota'),
+        TextCellValue('230227'),
+        TextCellValue('L'),
+      ]);
+      sheet.appendRow([
+        IntCellValue(2),
+        TextCellValue('Agung Prasetyo'),
+        TextCellValue('-'),
+        TextCellValue('230228'),
+        TextCellValue('L'),
+      ]);
+
+      final result = ExcelImportService.parseExcelBytes(excel.save()!);
+      expect(result.items[0].name, 'Jota Kurnia');
+      expect(result.items[0].nickname, 'Jota');
+      expect(result.items[0].displayName, 'Jota Kurnia (Jota)');
+      expect(result.items[1].name, 'Agung Prasetyo');
+      expect(result.items[1].nickname, isNull);
+      expect(result.items[1].displayName, 'Agung Prasetyo');
     });
   });
 }

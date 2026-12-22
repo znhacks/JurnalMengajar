@@ -694,7 +694,7 @@ class _StudentImportModalState extends State<StudentImportModal> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            item.name,
+                            item.displayName,
                             style: GoogleFonts.hankenGrotesk(
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.bold,

@@ -4,6 +4,7 @@ class StudentModel {
   final String id;
   final String classId;
   final String name;
+  final String? nickname;
   final String? nis;
   final String? gender; // 'L' (Laki-laki) or 'P' (Perempuan)
   final String? parentPhoneNumber;
@@ -15,6 +16,7 @@ class StudentModel {
     required this.id,
     required this.classId,
     required this.name,
+    this.nickname,
     this.nis,
     this.gender,
     this.parentPhoneNumber,
@@ -23,11 +25,21 @@ class StudentModel {
     this.enrollmentStatus,
   });
 
+  /// Nama lengkap diikuti nama panggilan dalam tanda kurung bila diisi.
+  String get displayName {
+    final fullName = name.trim();
+    final nick = nickname?.trim() ?? '';
+    if (nick.isEmpty) return fullName;
+    return '$fullName ($nick)';
+  }
+
   factory StudentModel.fromJson(Map<String, dynamic> json) {
+    final rawNickname = json['nickname']?.toString().trim();
     return StudentModel(
       id: json['id']?.toString() ?? '',
       classId: json['class_id']?.toString() ?? json['classId']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
+      nickname: (rawNickname == null || rawNickname.isEmpty) ? null : rawNickname,
       nis: json['nis']?.toString(),
       gender: json['gender']?.toString(),
       parentPhoneNumber: json['parent_phone_number']?.toString() ?? json['parent_phone']?.toString() ?? json['parentPhoneNumber']?.toString(),
@@ -46,6 +58,9 @@ class StudentModel {
     };
     if (id.isNotEmpty) {
       map['id'] = id;
+    }
+    if (nickname != null && nickname!.trim().isNotEmpty) {
+      map['nickname'] = nickname!.trim();
     }
     if (nis != null) {
       map['nis'] = nis;
@@ -66,6 +81,7 @@ class StudentModel {
     String? id,
     String? classId,
     String? name,
+    String? nickname,
     String? nis,
     String? gender,
     String? parentPhoneNumber,
@@ -77,6 +93,7 @@ class StudentModel {
       id: id ?? this.id,
       classId: classId ?? this.classId,
       name: name ?? this.name,
+      nickname: nickname ?? this.nickname,
       nis: nis ?? this.nis,
       gender: gender ?? this.gender,
       parentPhoneNumber: parentPhoneNumber ?? this.parentPhoneNumber,

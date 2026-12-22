@@ -2073,7 +2073,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                student.name,
+                                                student.displayName,
                                                 style:
                                                     GoogleFonts.hankenGrotesk(
                                                       fontSize: 12.5.sp,

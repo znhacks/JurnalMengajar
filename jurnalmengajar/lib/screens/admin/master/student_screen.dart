@@ -154,7 +154,7 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
       return <String>[
         '${e.key + 1}',
         st.nis ?? '-',
-        st.name,
+        st.displayName,
         className,
         st.parentPhoneNumber ?? '-',
       ];
@@ -193,6 +193,9 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
 
   void _showFormDialog({StudentModel? studentItem}) {
     final nameController = TextEditingController(text: studentItem?.name ?? '');
+    final nicknameController = TextEditingController(
+      text: studentItem?.nickname ?? '',
+    );
     final nisController = TextEditingController(text: studentItem?.nis ?? '');
     final parentPhoneController = TextEditingController(
       text: studentItem?.parentPhoneNumber ?? '',
@@ -263,6 +266,35 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
                       labelText: 'Nama Lengkap Siswa',
                       hintText: 'Masukkan nama lengkap siswa',
                       prefixIcon: const Icon(Icons.person_outline),
+                      labelStyle: GoogleFonts.hankenGrotesk(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: isDark
+                              ? const Color(0xFF334155)
+                              : const Color(0xFFE2E8F0),
+                        ),
+                      ),
+                    ),
+                    style: GoogleFonts.hankenGrotesk(
+                      fontSize: 14.sp,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+
+                  // Nickname Field
+                  TextField(
+                    controller: nicknameController,
+                    decoration: InputDecoration(
+                      labelText: 'Nama Panggilan (Opsional)',
+                      hintText: 'Contoh: Jota',
+                      prefixIcon: const Icon(Icons.face_outlined),
                       labelStyle: GoogleFonts.hankenGrotesk(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -464,6 +496,9 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
                         id: studentItem?.id ?? '',
                         classId: widget.classId,
                         name: nameController.text.trim(),
+                        nickname: nicknameController.text.trim().isEmpty
+                            ? null
+                            : nicknameController.text.trim(),
                         nis: nisController.text.trim().isEmpty
                             ? null
                             : nisController.text.trim(),
@@ -583,11 +618,12 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
     final femaleCount = totalStudents.where((s) => s.gender == 'P').length;
 
     final filteredStudents = totalStudents.where((s) {
-      final nameMatch = s.name.toLowerCase().contains(
-        _searchQuery.toLowerCase(),
-      );
+      final query = _searchQuery.toLowerCase();
+      final nameMatch =
+          s.name.toLowerCase().contains(query) ||
+          (s.nickname?.toLowerCase().contains(query) ?? false);
       final nisMatch =
-          s.nis?.toLowerCase().contains(_searchQuery.toLowerCase()) ?? false;
+          s.nis?.toLowerCase().contains(query) ?? false;
       final matchesSearch = nameMatch || nisMatch;
 
       final matchesGender =
@@ -1021,7 +1057,7 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                student.name,
+                                                student.displayName,
                                                 style:
                                                     GoogleFonts.hankenGrotesk(
                                                       fontSize: 13.sp,
@@ -1156,7 +1192,7 @@ class _MasterStudentScreenState extends State<MasterStudentScreen> {
                                                             'Hapus Siswa',
                                                           ),
                                                           content: Text(
-                                                            'Apakah Anda yakin ingin menghapus data ${student.name} secara permanen?',
+                                                            'Apakah Anda yakin ingin menghapus data ${student.displayName} secara permanen?',
                                                           ),
                                                           actionsPadding: EdgeInsets.zero,
                                                           actions: [

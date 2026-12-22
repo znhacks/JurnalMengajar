@@ -1006,7 +1006,7 @@ class JournalPdfService {
                 final s = studentSummaries[index];
                 return [
                   '${index + 1}',
-                  s.student.name,
+                  s.student.displayName,
                   s.student.nis?.isNotEmpty == true ? s.student.nis! : '-',
                   s.student.gender == 'L' ? 'L' : (s.student.gender == 'P' ? 'P' : '-'),
                   '${s.presentCount}',

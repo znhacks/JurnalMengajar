@@ -819,7 +819,9 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
     final filtered = _sourceStudents.where((s) {
       if (_searchQuery.isEmpty) return true;
       final q = _searchQuery.toLowerCase();
-      final nameMatch = s.name.toLowerCase().contains(q);
+      final nameMatch =
+          s.name.toLowerCase().contains(q) ||
+          (s.nickname?.toLowerCase().contains(q) ?? false);
       final nisMatch = s.nis?.toLowerCase().contains(q) ?? false;
       return nameMatch || nisMatch;
     }).toList();
@@ -1067,7 +1069,7 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    student.name,
+                                    student.displayName,
                                     style: GoogleFonts.hankenGrotesk(
                                       fontSize: 13.sp,
                                       fontWeight: FontWeight.bold,
@@ -1312,7 +1314,7 @@ class _StudentPromotionScreenState extends State<StudentPromotionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            student.name,
+                            student.displayName,
                             style: GoogleFonts.hankenGrotesk(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.bold,

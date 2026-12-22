@@ -79,6 +79,7 @@ class ClassImportParseResult {
 
 class StudentImportItem {
   final String name;
+  final String? nickname;
   final String? nis;
   final String? gender; // 'L' (Laki-laki) or 'P' (Perempuan)
   final String? parentPhoneNumber;
@@ -90,6 +91,7 @@ class StudentImportItem {
 
   StudentImportItem({
     required this.name,
+    this.nickname,
     this.nis,
     this.gender = 'L',
     this.parentPhoneNumber,
@@ -102,6 +104,13 @@ class StudentImportItem {
 
   bool get isValid => error == null && name.trim().isNotEmpty;
 
+  String get displayName {
+    final nick = nickname?.trim() ?? '';
+    final fullName = name.trim();
+    if (nick.isEmpty) return fullName;
+    return '$fullName ($nick)';
+  }
+
   StudentModel toStudentModel({
     required String classId,
     String? schoolId,
@@ -110,6 +119,9 @@ class StudentImportItem {
       id: '',
       classId: classId,
       name: name.trim(),
+      nickname: (nickname != null && nickname!.trim().isNotEmpty)
+          ? nickname!.trim()
+          : null,
       nis: (nis != null && nis!.trim().isNotEmpty) ? nis!.trim() : null,
       gender: gender ?? 'L',
       parentPhoneNumber: (parentPhoneNumber != null && parentPhoneNumber!.trim().isNotEmpty)
@@ -121,6 +133,7 @@ class StudentImportItem {
 
   StudentImportItem copyWith({
     String? name,
+    String? nickname,
     String? nis,
     String? gender,
     String? parentPhoneNumber,
@@ -132,6 +145,7 @@ class StudentImportItem {
   }) {
     return StudentImportItem(
       name: name ?? this.name,
+      nickname: nickname ?? this.nickname,
       nis: nis ?? this.nis,
       gender: gender ?? this.gender,
       parentPhoneNumber: parentPhoneNumber ?? this.parentPhoneNumber,
@@ -378,6 +392,7 @@ class ExcelImportService {
     final headers = [
       'No',
       'Nama Siswa',
+      'Nama Panggilan',
       'NIS',
       'Jenis Kelamin',
       'Nomor HP Orang Tua',
@@ -387,10 +402,11 @@ class ExcelImportService {
     // Mengatur lebar kolom agar rapi, berjarak lega, dan teks tidak bertumpuk
     sheet.setColumnWidth(0, 8.0);
     sheet.setColumnWidth(1, 32.0);
-    sheet.setColumnWidth(2, 18.0);
+    sheet.setColumnWidth(2, 22.0);
     sheet.setColumnWidth(3, 18.0);
-    sheet.setColumnWidth(4, 24.0);
-    sheet.setColumnWidth(5, 22.0);
+    sheet.setColumnWidth(4, 18.0);
+    sheet.setColumnWidth(5, 24.0);
+    sheet.setColumnWidth(6, 22.0);
 
     sheet.appendRow(headers.map((h) => TextCellValue(h)).toList());
     for (var col = 0; col < headers.length; col++) {
@@ -402,10 +418,10 @@ class ExcelImportService {
     final centerStyle = ExcelExportService.bodyStyle(align: HorizontalAlign.Center);
 
     final sampleRows = [
-      [IntCellValue(1), TextCellValue('Ahmad Fauzi'), TextCellValue('1001'), TextCellValue('Laki-laki'), TextCellValue('081234567890'), TextCellValue(className)],
-      [IntCellValue(2), TextCellValue('Siti Rahmah'), TextCellValue('1002'), TextCellValue('Perempuan'), TextCellValue('081298765432'), TextCellValue(className)],
-      [IntCellValue(3), TextCellValue('Budi Santoso'), TextCellValue('1003'), TextCellValue('Laki-laki'), TextCellValue('081311223344'), TextCellValue(className)],
-      [IntCellValue(4), TextCellValue('Dewi Lestari'), TextCellValue('1004'), TextCellValue('Perempuan'), TextCellValue('081555667788'), TextCellValue(className)],
+      [IntCellValue(1), TextCellValue('Ahmad Fauzi'), TextCellValue('Ahmad'), TextCellValue('1001'), TextCellValue('Laki-laki'), TextCellValue('081234567890'), TextCellValue(className)],
+      [IntCellValue(2), TextCellValue('Siti Rahmah'), TextCellValue('Siti'), TextCellValue('1002'), TextCellValue('Perempuan'), TextCellValue('081298765432'), TextCellValue(className)],
+      [IntCellValue(3), TextCellValue('Budi Santoso'), TextCellValue('Budi'), TextCellValue('1003'), TextCellValue('Laki-laki'), TextCellValue('081311223344'), TextCellValue(className)],
+      [IntCellValue(4), TextCellValue('Dewi Lestari'), TextCellValue('Dewi'), TextCellValue('1004'), TextCellValue('Perempuan'), TextCellValue('081555667788'), TextCellValue(className)],
     ];
 
     for (int i = 0; i < sampleRows.length; i++) {
@@ -417,6 +433,7 @@ class ExcelImportService {
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 3, rowIndex: rowIndex)).cellStyle = centerStyle;
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 4, rowIndex: rowIndex)).cellStyle = centerStyle;
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 5, rowIndex: rowIndex)).cellStyle = centerStyle;
+      sheet.cell(CellIndex.indexByColumnRow(columnIndex: 6, rowIndex: rowIndex)).cellStyle = centerStyle;
     }
 
     final bytes = excel.save();
@@ -477,6 +494,7 @@ class ExcelImportService {
     // 1. Deteksi baris header secara cerdas
     int headerRowIndex = 0;
     int nameCol = -1;
+    int nicknameCol = -1;
     int nisCol = -1;
     int genderCol = -1;
     int phoneCol = -1;
@@ -489,6 +507,7 @@ class ExcelImportService {
       for (int c = 0; c < row.length; c++) {
         final val = _cellToString(row[c]).toLowerCase();
         if (_isNameHeader(val)) matchCount++;
+        if (_isNicknameHeader(val)) matchCount++;
         if (_isNisHeader(val)) matchCount++;
         if (_isGenderHeader(val)) matchCount++;
         if (_isPhoneHeader(val)) matchCount++;
@@ -507,6 +526,8 @@ class ExcelImportService {
       final val = _cellToString(headerRow[c]).toLowerCase();
       if (nameCol == -1 && _isNameHeader(val)) {
         nameCol = c;
+      } else if (nicknameCol == -1 && _isNicknameHeader(val)) {
+        nicknameCol = c;
       } else if (nisCol == -1 && _isNisHeader(val)) {
         nisCol = c;
       } else if (genderCol == -1 && _isGenderHeader(val)) {
@@ -575,6 +596,7 @@ class ExcelImportService {
       if (allEmpty) continue;
 
       final rawName = _getCellValue(row, nameCol);
+      final rawNickname = _getCellValue(row, nicknameCol);
       final rawNis = _getCellValue(row, nisCol);
       final rawGender = _getCellValue(row, genderCol);
       final rawPhone = _getCellValue(row, phoneCol);
@@ -623,6 +645,7 @@ class ExcelImportService {
 
       parsedItems.add(StudentImportItem(
         name: rawName,
+        nickname: rawNickname.isNotEmpty ? rawNickname : null,
         nis: cleanNis,
         gender: normalizedGender,
         parentPhoneNumber: cleanPhone,
@@ -696,11 +719,20 @@ class ExcelImportService {
 
   static bool _isNameHeader(String val) {
     final v = val.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+    if (_isNicknameHeader(val)) return false;
     return v.contains('namasiswa') ||
         v.contains('namalengkap') ||
         v == 'nama' ||
         v.contains('studentname') ||
         v == 'siswa';
+  }
+
+  static bool _isNicknameHeader(String val) {
+    final v = val.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+    return v.contains('namapanggilan') ||
+        v.contains('panggilan') ||
+        v.contains('nickname') ||
+        v.contains('alias');
   }
 
   static bool _isNisHeader(String val) {

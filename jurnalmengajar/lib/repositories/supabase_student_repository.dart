@@ -164,9 +164,13 @@ class SupabaseStudentRepository implements StudentRepository {
   @override
   Future<void> update(StudentModel model) async {
     try {
+      final payload = model.toJson();
+      payload['nickname'] = model.nickname?.trim().isEmpty ?? true
+          ? null
+          : model.nickname!.trim();
       await _supabase
           .from('students')
-          .update(model.toJson())
+          .update(payload)
           .eq('id', model.id);
     } catch (e) {
       throw Exception('Gagal memperbarui siswa: $e');

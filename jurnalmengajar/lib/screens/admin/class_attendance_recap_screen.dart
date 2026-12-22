@@ -788,7 +788,7 @@ class _AdminClassAttendanceRecapScreenState
           final s = entry.value;
           return [
             '$idx',
-            s.student.name,
+            s.student.displayName,
             s.student.nis ?? '-',
             '${s.presentCount}',
             '${s.sickCount}',
@@ -916,7 +916,7 @@ class _AdminClassAttendanceRecapScreenState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              summary.student.name,
+                              summary.student.displayName,
                               style: GoogleFonts.hankenGrotesk(
                                 fontSize: 16.sp,
                                 fontWeight: FontWeight.w800,
@@ -2028,9 +2028,10 @@ class _AdminClassAttendanceRecapScreenState
 
     final filteredStudentSummaries = studentSummaries.where((s) {
       if (_studentSearchQuery.isEmpty) return true;
-      final nameMatches = s.student.name.toLowerCase().contains(
-        _studentSearchQuery,
-      );
+      final nameMatches =
+          s.student.name.toLowerCase().contains(_studentSearchQuery) ||
+          (s.student.nickname?.toLowerCase().contains(_studentSearchQuery) ??
+              false);
       final nisMatches =
           s.student.nis?.toLowerCase().contains(_studentSearchQuery) ?? false;
       return nameMatches || nisMatches;
@@ -2640,7 +2641,7 @@ class _AdminClassAttendanceRecapScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        s.student.name,
+                        s.student.displayName,
                         style: GoogleFonts.hankenGrotesk(
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.w700,
