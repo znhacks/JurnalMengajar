@@ -328,7 +328,7 @@ class MockDatabase {
         sickCount: 0,
         permissionCount: 0,
         alphaCount: 1,
-        note: 'Cecep was absent (Alpha) without notification.',
+        note: 'Cecep was absent (Alpa) without notification.',
         attachment: JournalAttachmentModel(
           id: 'ja2',
           filePath: 'mock_document.pdf',

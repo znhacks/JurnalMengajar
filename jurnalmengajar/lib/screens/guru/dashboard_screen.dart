@@ -335,6 +335,7 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
       groupedHours[k]!.sort();
     }
     final groupedKeys = groupedHours.keys.toList();
+    final dateStr = DateFormat('yyyy-MM-dd').format(today);
 
     if (!mounted) return;
 
@@ -352,124 +353,175 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFFED7AA),
-                      width: 2,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      icon: const Icon(Icons.close_rounded),
+                      tooltip: 'Tutup',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: BoxConstraints(
+                        minWidth: 32.w,
+                        minHeight: 32.h,
+                      ),
                     ),
                   ),
-                  child: const Icon(
-                    Icons.assignment_late_rounded,
-                    color: Color(0xFFEA580C),
-                    size: 36,
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                Text(
-                  'Pengingat',
-                  style: GoogleFonts.hankenGrotesk(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w800,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 10.h),
-                Text(
-                  'Anda memiliki ${groupedKeys.length} jadwal mengajar yang belum diisi.',
-                  style: GoogleFonts.hankenGrotesk(
-                    fontSize: 13.sp,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                SizedBox(height: 16.h),
-                Container(
-                  constraints: BoxConstraints(maxHeight: 180.h),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: List.generate(groupedKeys.length, (index) {
-                        final key = groupedKeys[index];
-                        final schedule = groupedRepresentative[key]!;
-                        final hours = groupedHours[key]!;
-                        final cls = masterProvider.classes.firstWhere(
-                          (c) => c.id == schedule.classId,
-                          orElse: () => ClassModel(
-                            id: '',
-                            name: 'Kelas--',
-                            periodId: '',
-                            studentCount: 0,
-                          ),
-                        );
-                        final subject = masterProvider.subjects.firstWhere(
-                          (s) => s.id == schedule.subjectId,
-                          orElse: () => SubjectModel(
-                            id: '',
-                            name: 'Mapel--',
-                            isActive: false,
-                          ),
-                        );
-                        final hoursStr = AppHelper.formatTeachingHours(hours);
-                        return SizedBox(
-                          width: double.infinity,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${cls.name} • Jam Ke-$hoursStr',
-                                style: GoogleFonts.hankenGrotesk(
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                subject.name,
-                                style: GoogleFonts.hankenGrotesk(
-                                  fontSize: 11.sp,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
+                  Container(
+                    padding: EdgeInsets.all(16.w),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7ED),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFFFED7AA),
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.assignment_late_rounded,
+                      color: Color(0xFFEA580C),
+                      size: 36,
                     ),
                   ),
-                ),
-                SizedBox(height: 20.h),
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2563EB),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                  child: Text(
-                    'Oke, Saya Isi Jurnal',
+                  SizedBox(height: 16.h),
+                  Text(
+                    'Pengingat',
                     style: GoogleFonts.hankenGrotesk(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: 10.h),
+                  Text(
+                    'Ada ${groupedKeys.length} jadwal mengajar belum diisi.',
+                    style: GoogleFonts.hankenGrotesk(
+                      fontSize: 13.sp,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: 16.h),
+                  Container(
+                    constraints: BoxConstraints(maxHeight: 180.h),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: List.generate(groupedKeys.length, (index) {
+                          final key = groupedKeys[index];
+                          final schedule = groupedRepresentative[key]!;
+                          final hours = groupedHours[key]!;
+                          final cls = masterProvider.classes.firstWhere(
+                            (c) => c.id == schedule.classId,
+                            orElse: () => ClassModel(
+                              id: '',
+                              name: 'Kelas--',
+                              periodId: '',
+                              studentCount: 0,
+                            ),
+                          );
+                          final subject = masterProvider.subjects.firstWhere(
+                            (s) => s.id == schedule.subjectId,
+                            orElse: () => SubjectModel(
+                              id: '',
+                              name: 'Mapel--',
+                              isActive: false,
+                            ),
+                          );
+                          final hoursStr = AppHelper.formatTeachingHours(hours);
+                          return InkWell(
+                            onTap: () {
+                              Navigator.pop(dialogContext);
+                              context.push(
+                                '/guru/journal-form?scheduleId=${schedule.id}&date=$dateStr',
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(8.r),
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                vertical: 8.h,
+                                horizontal: 4.w,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${cls.name} • Jam Ke-$hoursStr',
+                                          style: GoogleFonts.hankenGrotesk(
+                                            fontSize: 13.sp,
+                                            fontWeight: FontWeight.w700,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        Text(
+                                          subject.name,
+                                          style: GoogleFonts.hankenGrotesk(
+                                            fontSize: 11.sp,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 18.sp,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
+                  SizedBox(height: 20.h),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(dialogContext);
+                      if (groupedKeys.length == 1) {
+                        final onlySchedule =
+                            groupedRepresentative[groupedKeys.first]!;
+                        context.push(
+                          '/guru/journal-form?scheduleId=${onlySchedule.id}&date=$dateStr',
+                        );
+                      } else {
+                        context.push('/guru/jadwal-bulan-ini');
+                      }
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2563EB),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: Text(
+                      groupedKeys.length == 1 ? 'Isi Jurnal' : 'Pilih Jadwal',
+                      style: GoogleFonts.hankenGrotesk(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

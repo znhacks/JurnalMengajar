@@ -434,7 +434,7 @@ class _AdminClassAttendanceRecapScreenState
               subjectName: subjName,
               teacherName: teacherName,
               teachingHour: j.teachingHour,
-              status: 'Alfa',
+              status: 'Alpa',
               journalId: j.id,
             ),
           );
@@ -780,7 +780,7 @@ class _AdminClassAttendanceRecapScreenState
           'Hadir',
           'Sakit',
           'Izin',
-          'Alpha',
+          'Alpa',
           'Persentase (%)',
         ];
         final rows = studentSummaries.asMap().entries.map((entry) {
@@ -969,7 +969,7 @@ class _AdminClassAttendanceRecapScreenState
                       ),
                       SizedBox(width: 8.w),
                       _buildModernModalStatTile(
-                        label: 'Alfa',
+                        label: 'Alpa',
                         value: '${summary.alphaCount}',
                         color: const Color(0xFFF43F5E),
                         isDark: isDark,
@@ -1067,7 +1067,7 @@ class _AdminClassAttendanceRecapScreenState
                                 ),
                                 SizedBox(height: 4.h),
                                 Text(
-                                  'Tidak ada catatan sakit, izin, atau alfa.',
+                                  'Tidak ada catatan sakit, izin, atau alpa.',
                                   style: GoogleFonts.hankenGrotesk(
                                     fontSize: 12.sp,
                                     color: Theme.of(
@@ -1091,7 +1091,7 @@ class _AdminClassAttendanceRecapScreenState
                               if (r.status == 'Izin') {
                                 statusColor = const Color(0xFF38BDF8);
                               }
-                              if (r.status == 'Alfa') {
+                              if (r.status == 'Alpa') {
                                 statusColor = const Color(0xFFF43F5E);
                               }
 
@@ -1493,7 +1493,7 @@ class _AdminClassAttendanceRecapScreenState
                   const Color(0xFF38BDF8),
                 ),
                 _buildBreakdownMetric(
-                  'Alfa',
+                  'Alpa',
                   totalAlpha,
                   const Color(0xFFF43F5E),
                 ),
@@ -1834,7 +1834,7 @@ class _AdminClassAttendanceRecapScreenState
               ),
               SizedBox(height: 12.h),
 
-              // 4 Soft Metric Chips (Hadir, Sakit, Izin, Alfa)
+              // 4 Soft Metric Chips (Hadir, Sakit, Izin, Alpa)
               Row(
                 children: [
                   _buildSoftMiniChip(
@@ -1859,7 +1859,7 @@ class _AdminClassAttendanceRecapScreenState
                   ),
                   SizedBox(width: 6.w),
                   _buildSoftMiniChip(
-                    label: 'Alpha',
+                    label: 'Alpa',
                     count: cs.totalAlpha,
                     color: const Color(0xFFF43F5E),
                     isDark: isDark,
@@ -2461,7 +2461,7 @@ class _AdminClassAttendanceRecapScreenState
                     DropdownMenuItem(
                       value: StudentSortBy.alphaDesc,
                       child: Text(
-                        'Alfa Terbanyak',
+                        'Alpa Terbanyak',
                         style: GoogleFonts.hankenGrotesk(fontSize: 12.sp),
                       ),
                     ),
@@ -2932,7 +2932,7 @@ class _AdminClassAttendanceRecapScreenState
                       ...absenceInfo.alphaStudentNames.map(
                         (name) => _buildAbsentStudentTag(
                           name,
-                          'Alfa',
+                          'Alpa',
                           const Color(0xFFF43F5E),
                         ),
                       ),

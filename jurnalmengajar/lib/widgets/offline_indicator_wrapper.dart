@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -13,7 +14,17 @@ import 'offline_outbox_modal.dart';
 class OfflineIndicatorWrapper extends StatefulWidget {
   final Widget child;
 
-  const OfflineIndicatorWrapper({super.key, required this.child});
+  /// Sumber lokasi route aktif. Default mengikuti [AppRouter.currentLocation].
+  /// Dialog "Koneksi Terputus" hanya ditampilkan pada route [journalFormRoute].
+  final ValueListenable<String>? routeListenable;
+
+  static const String journalFormRoute = '/guru/journal-form';
+
+  const OfflineIndicatorWrapper({
+    super.key,
+    required this.child,
+    this.routeListenable,
+  });
 
   @visibleForTesting
   static void resetDialogCooldownForTest() {
@@ -35,10 +46,17 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
   bool _dialogShownForCurrentOfflineSession = false;
   Timer? _offlineDialogTimer;
 
+  ValueListenable<String> get _routeListenable =>
+      widget.routeListenable ?? AppRouter.currentLocation;
+
+  bool get _isOnJournalForm =>
+      _routeListenable.value == OfflineIndicatorWrapper.journalFormRoute;
+
   @override
   void initState() {
     super.initState();
     _connectivity.addListener(_handleConnectivityChange);
+    _routeListenable.addListener(_handleRouteChange);
     SyncQueueService.instance.addListener(_handleSyncQueueChange);
   }
 
@@ -46,12 +64,20 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
   void dispose() {
     _offlineDialogTimer?.cancel();
     _connectivity.removeListener(_handleConnectivityChange);
+    _routeListenable.removeListener(_handleRouteChange);
     SyncQueueService.instance.removeListener(_handleSyncQueueChange);
     super.dispose();
   }
 
   void _handleSyncQueueChange() {
     if (mounted) setState(() {});
+  }
+
+  void _handleRouteChange() {
+    if (!mounted) return;
+    if (_connectivity.isOffline) {
+      _handleConnectivityChange();
+    }
   }
 
   void _handleConnectivityChange() {
@@ -66,6 +92,7 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
           (_offlineDialogTimer == null || !_offlineDialogTimer!.isActive)) {
         _offlineDialogTimer = Timer(_dialogDebounce, () {
           if (!mounted || !_connectivity.isOffline || _isDialogOpen) return;
+          if (!_isOnJournalForm) return;
           _dialogShownForCurrentOfflineSession = true;
           _lastDialogShownAt = DateTime.now();
           _showOfflineDialog();
@@ -83,7 +110,7 @@ class _OfflineIndicatorWrapperState extends State<OfflineIndicatorWrapper> {
   }
 
   void _showOfflineDialog() {
-    if (!mounted || _isDialogOpen) return;
+    if (!mounted || _isDialogOpen || !_isOnJournalForm) return;
     final dialogContext = AppRouter.rootNavigatorKey.currentContext ?? context;
 
     _isDialogOpen = true;

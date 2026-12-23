@@ -769,7 +769,7 @@ class _GuruStatistikScreenState extends State<GuruStatistikScreen> {
                         SizedBox(width: 8.w),
                         Expanded(
                           child: _buildAbsenceCard(
-                            label: 'Alpha',
+                            label: 'Alpa',
                             value: alphaCount,
                             bgColor: isDark
                                 ? const Color(

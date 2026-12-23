@@ -90,7 +90,7 @@ class ExcelExportService {
       'Hadir',
       'Sakit',
       'Izin',
-      'Alpha',
+      'Alpa',
       'Status Verifikasi',
     ];
 
@@ -177,7 +177,7 @@ class ExcelExportService {
       'Hadir',
       'Sakit',
       'Izin',
-      'Alpha',
+      'Alpa',
       'Status Verifikasi',
     ];
 
@@ -754,7 +754,7 @@ class ExcelExportService {
       'Hadir (H)',
       'Sakit (S)',
       'Izin (I)',
-      'Alfa (A)',
+      'Alpa (A)',
       'Total Sesi',
       '% Kehadiran',
       'Status',
@@ -819,7 +819,7 @@ class ExcelExportService {
       'Hadir',
       'Sakit',
       'Izin',
-      'Alfa',
+      'Alpa',
       'Siswa Tidak Hadir',
     ];
 
@@ -859,7 +859,7 @@ class ExcelExportService {
         absentList.add('Izin: ${absenceInfo.permissionStudentNames.join(", ")}');
       }
       if (absenceInfo.alphaStudentNames.isNotEmpty) {
-        absentList.add('Alfa: ${absenceInfo.alphaStudentNames.join(", ")}');
+        absentList.add('Alpa: ${absenceInfo.alphaStudentNames.join(", ")}');
       }
       final absentDetailsStr = absentList.isNotEmpty ? absentList.join(' | ') : 'Semua Hadir';
 

@@ -48,6 +48,8 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
   final _sickNamesController = TextEditingController();
   final _permissionNamesController = TextEditingController();
   final _alphaNamesController = TextEditingController();
+  final _studentSearchController = TextEditingController();
+  String _studentSearchQuery = '';
 
   int _sickCount = 0;
   int _permissionCount = 0;
@@ -268,7 +270,8 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                     if (colonIndex != -1) {
                       parsedPermissionNames = line.substring(colonIndex + 3);
                     }
-                  } else if (line.startsWith('Alfa (')) {
+                  } else if (line.startsWith('Alfa (') ||
+                      line.startsWith('Alpa (')) {
                     final colonIndex = line.indexOf('): ');
                     if (colonIndex != -1) {
                       parsedAlphaNames = line.substring(colonIndex + 3);
@@ -397,6 +400,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
     _sickNamesController.removeListener(_autoSaveDraft);
     _permissionNamesController.removeListener(_autoSaveDraft);
     _alphaNamesController.removeListener(_autoSaveDraft);
+    _studentSearchController.dispose();
     _learningObjectiveController.dispose();
     _materialController.dispose();
     _noteController.dispose();
@@ -955,7 +959,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
         }
         if (_alphaCount > 0 && _alphaNamesController.text.trim().isNotEmpty) {
           absenceDetails.add(
-            'Alfa ($_alphaCount siswa): ${_alphaNamesController.text.trim()}',
+            'Alpa ($_alphaCount siswa): ${_alphaNamesController.text.trim()}',
           );
         }
 
@@ -1032,7 +1036,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                 _existingJournal?.schoolId;
             final currentUserId = context.read<AuthProvider>().currentUser?.id;
 
-            // Trigger Nobox AI WhatsApp Student Absence notifications (Sakit / Izin / Alpha)
+            // Trigger Nobox AI WhatsApp Student Absence notifications (Sakit / Izin / Alpa)
             final absenceFutures = <Future<bool>>[];
             int absentCount = 0;
             for (final entry in _studentAttendance.entries) {
@@ -1168,7 +1172,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                 newJournal.schoolId;
             final currentUserId = context.read<AuthProvider>().currentUser?.id;
 
-            // Trigger Nobox AI WhatsApp Student Absence notifications (Sakit / Izin / Alpha)
+            // Trigger Nobox AI WhatsApp Student Absence notifications (Sakit / Izin / Alpa)
             final absenceFutures = <Future<bool>>[];
             int absentCount = 0;
             for (final entry in _studentAttendance.entries) {
@@ -1632,7 +1636,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
 
                 // Status Kehadiran Guru Selector
                 Text(
-                  'Status Kehadiran Guru *',
+                  'Status Kehadiran Guru',
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.bold,
@@ -1791,38 +1795,38 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                           child: Material(
                             type: MaterialType.transparency,
                             child: CheckboxListTile(
-                            value: _applyToAllSchedulesToday,
-                            onChanged: (val) {
-                              setState(() {
-                                _applyToAllSchedulesToday = val ?? false;
-                              });
-                            },
-                            activeColor: const Color(0xFF2563EB),
-                            title: Text(
-                              'Terapkan surat ini untuk semua jadwal hari ini (${availableGroupedSchedules.length} jadwal)',
-                              style: GoogleFonts.hankenGrotesk(
-                                fontSize: 12.5.sp,
-                                fontWeight: FontWeight.w700,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF1E40AF),
+                              value: _applyToAllSchedulesToday,
+                              onChanged: (val) {
+                                setState(() {
+                                  _applyToAllSchedulesToday = val ?? false;
+                                });
+                              },
+                              activeColor: const Color(0xFF2563EB),
+                              title: Text(
+                                'Terapkan surat ini untuk semua jadwal hari ini (${availableGroupedSchedules.length} jadwal)',
+                                style: GoogleFonts.hankenGrotesk(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF1E40AF),
+                                ),
                               ),
-                            ),
-                            subtitle: Text(
-                              'Foto surat yang sama akan otomatis diterapkan ke semua jam mengajar Anda hari ini.',
-                              style: GoogleFonts.hankenGrotesk(
-                                fontSize: 11.sp,
-                                color: isDark
-                                    ? Colors.grey[300]
-                                    : const Color(0xFF3B82F6),
+                              subtitle: Text(
+                                'Foto surat yang sama akan otomatis diterapkan ke semua jam mengajar Anda hari ini.',
+                                style: GoogleFonts.hankenGrotesk(
+                                  fontSize: 11.sp,
+                                  color: isDark
+                                      ? Colors.grey[300]
+                                      : const Color(0xFF3B82F6),
+                                ),
                               ),
-                            ),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            dense: true,
-                            contentPadding: EdgeInsets.symmetric(
-                              horizontal: 8.w,
-                              vertical: 2.h,
-                            ),
+                              controlAffinity: ListTileControlAffinity.leading,
+                              dense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 8.w,
+                                vertical: 2.h,
+                              ),
                             ),
                           ),
                         );
@@ -1932,7 +1936,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
 
                   // Absensi Siswa
                   Text(
-                    'Absensi Siswa (Daftar Kelas)',
+                    'Absensi Siswa',
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
@@ -1957,7 +1961,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                       final totalIzin = masterProvider.students
                           .where((s) => _studentAttendance[s.id] == 'I')
                           .length;
-                      final totalAlfa = masterProvider.students
+                      final totalAlpa = masterProvider.students
                           .where((s) => _studentAttendance[s.id] == 'A')
                           .length;
 
@@ -2005,8 +2009,79 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                               '$totalIzin',
                               const Color(0xFFF59E0B),
                             ),
-                            _buildSummaryItem('Alfa', '$totalAlfa', Colors.red),
+                            _buildSummaryItem('Alpa', '$totalAlpa', Colors.red),
                           ],
+                        ),
+                      );
+                    },
+                  ),
+                  SizedBox(height: 12.h),
+                  // Student Search Field
+                  Builder(
+                    builder: (context) {
+                      final isDark =
+                          Theme.of(context).brightness == Brightness.dark;
+                      return TextField(
+                        controller: _studentSearchController,
+                        onChanged: (value) {
+                          setState(() {
+                            _studentSearchQuery = value.trim().toLowerCase();
+                          });
+                        },
+                        style: GoogleFonts.hankenGrotesk(fontSize: 12.5.sp),
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: 'Cari nama lengkap atau panggilan...',
+                          hintStyle: GoogleFonts.hankenGrotesk(
+                            fontSize: 12.sp,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant
+                                .withValues(alpha: 0.7),
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            size: 19,
+                          ),
+                          suffixIcon: _studentSearchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.clear_rounded,
+                                    size: 18,
+                                  ),
+                                  tooltip: 'Hapus pencarian',
+                                  onPressed: () {
+                                    _studentSearchController.clear();
+                                    setState(() {
+                                      _studentSearchQuery = '';
+                                    });
+                                  },
+                                )
+                              : null,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 14.w,
+                            vertical: 12.h,
+                          ),
+                          filled: true,
+                          fillColor: isDark
+                              ? const Color(0xFF1E293B)
+                              : Colors.white,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                            borderSide: BorderSide(
+                              color: isDark
+                                  ? const Color(0xFF334155)
+                                  : const Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12.r),
+                            borderSide: BorderSide(
+                              color: isDark
+                                  ? const Color(0xFF334155)
+                                  : const Color(0xFFE2E8F0),
+                            ),
+                          ),
                         ),
                       );
                     },
@@ -2017,6 +2092,16 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                     builder: (context) {
                       final isDark =
                           Theme.of(context).brightness == Brightness.dark;
+                      final allStudents = masterProvider.students;
+                      final filteredStudents = _studentSearchQuery.isEmpty
+                          ? allStudents
+                          : allStudents.where((student) {
+                              final name = student.name.toLowerCase();
+                              final nickname = (student.nickname ?? '')
+                                  .toLowerCase();
+                              return name.contains(_studentSearchQuery) ||
+                                  nickname.contains(_studentSearchQuery);
+                            }).toList();
                       return Container(
                         constraints: BoxConstraints(maxHeight: 280.h),
                         decoration: BoxDecoration(
@@ -2030,12 +2115,13 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                                 : const Color(0xFFE2E8F0),
                           ),
                         ),
-                        child: masterProvider.students.isEmpty
+                        child: allStudents.isEmpty
                             ? Center(
                                 child: Padding(
                                   padding: EdgeInsets.all(16.w),
                                   child: Text(
                                     'Tidak ada siswa terdaftar di kelas ini',
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: Theme.of(
                                         context,
@@ -2045,10 +2131,50 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                                   ),
                                 ),
                               )
+                            : filteredStudents.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(16.w),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.search_off_rounded,
+                                        size: 28.r,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
+                                      SizedBox(height: 6.h),
+                                      Text(
+                                        'Siswa tidak ditemukan',
+                                        style: TextStyle(
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
+                                          fontSize: 13.sp,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      SizedBox(height: 2.h),
+                                      Text(
+                                        'Coba nama lengkap atau nama panggilan lain.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                          fontSize: 11.5.sp,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
                             : ListView.separated(
                                 shrinkWrap: true,
                                 padding: EdgeInsets.all(10.w),
-                                itemCount: masterProvider.students.length,
+                                itemCount: filteredStudents.length,
                                 separatorBuilder: (context, _) => Divider(
                                   height: 8,
                                   color: isDark
@@ -2056,8 +2182,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                                       : const Color(0xFFF1F5F9),
                                 ),
                                 itemBuilder: (context, index) {
-                                  final student =
-                                      masterProvider.students[index];
+                                  final student = filteredStudents[index];
                                   final status =
                                       _studentAttendance[student.id] ?? 'H';
 
@@ -2211,7 +2336,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                       ),
                     ),
                     Text(
-                      ' * (Wajib min. 1)',
+                      ' (Wajib min. 1)',
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.bold,

@@ -375,7 +375,7 @@ void main() {
         // Verify labels inside
         expect(find.text('Sakit'), findsOneWidget);
         expect(find.text('Izin'), findsOneWidget);
-        expect(find.text('Alpha'), findsOneWidget);
+        expect(find.text('Alpa'), findsOneWidget);
 
         // Verify absence card in portrait renders properly without forced enlargement
         final sakitFinder = find
@@ -402,7 +402,7 @@ void main() {
         expect(find.text('Ketidakhadiran Siswa'), findsOneWidget);
         expect(find.text('Sakit'), findsOneWidget);
         expect(find.text('Izin'), findsOneWidget);
-        expect(find.text('Alpha'), findsOneWidget);
+        expect(find.text('Alpa'), findsOneWidget);
 
         // Verify absence card in landscape is heightened (>= 64.0) and wide width
         final sakitFinder = find

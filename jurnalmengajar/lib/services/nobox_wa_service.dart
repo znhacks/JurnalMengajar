@@ -25,8 +25,11 @@ class NoboxWaService {
       reasonText = 'Sakit';
     } else if (st == 'i' || st == 'izin') {
       reasonText = 'Izin';
-    } else if (st == 'a' || st == 'alpha' || st == 'alfa') {
-      reasonText = 'Alpha';
+    } else if (st == 'a' ||
+        st == 'alpa' ||
+        st == 'alfa' ||
+        st == 'alpha') {
+      reasonText = 'Alpa';
     } else {
       reasonText = statusType;
     }
@@ -114,7 +117,7 @@ class NoboxWaService {
   /// Send WhatsApp notification to parent via Nobox AI
   static Future<bool> sendAbsenceNotification({
     required StudentModel student,
-    required String statusType, // 'S', 'I', or 'A' / 'Sakit', 'Izin', 'Alpha'
+    required String statusType, // 'S', 'I', or 'A' / 'Sakit', 'Izin', 'Alpa'
     required ClassModel classModel,
     required SubjectModel subjectModel,
     required DateTime date,

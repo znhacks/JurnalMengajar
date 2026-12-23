@@ -203,13 +203,18 @@ serve(async (req: Request) => {
     let waMessage = payload.custom_message || payload.message;
     if (!waMessage) {
       const st = String(status_type || "").trim().toLowerCase();
-      let reasonText = "Alpha";
+      let reasonText = "Alpa";
       if (st === "s" || st.includes("sakit")) {
         reasonText = "Sakit";
       } else if (st === "i" || st.includes("izin")) {
         reasonText = "Izin";
-      } else if (st === "a" || st.includes("alfa") || st.includes("alpha")) {
-        reasonText = "Alpha";
+      } else if (
+        st === "a" ||
+        st.includes("alpa") ||
+        st.includes("alfa") ||
+        st.includes("alpha")
+      ) {
+        reasonText = "Alpa";
       } else if (status_type) {
         reasonText = status_type;
       }

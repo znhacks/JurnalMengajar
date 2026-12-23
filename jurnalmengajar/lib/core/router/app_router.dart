@@ -47,6 +47,9 @@ import '../../widgets/desktop_sidebar_shell.dart';
 class AppRouter {
   static final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
+  /// Lokasi route aktif, dipakai untuk membatasi notifikasi tertentu ke layar tertentu.
+  static final ValueNotifier<String> currentLocation = ValueNotifier<String>('/');
+
   static CustomTransitionPage<void> _buildCustomTransition(
     BuildContext context,
     GoRouterState state,

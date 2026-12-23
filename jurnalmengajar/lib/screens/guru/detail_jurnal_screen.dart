@@ -316,7 +316,7 @@ class DetailJurnalScreen extends StatelessWidget {
                           children: [
                             _buildAbsentStats(context, 'Sakit', journal.sickCount, Colors.amber),
                             _buildAbsentStats(context, 'Izin', journal.permissionCount, Colors.blue),
-                            _buildAbsentStats(context, 'Alpha', journal.alphaCount, Colors.red),
+                            _buildAbsentStats(context, 'Alpa', journal.alphaCount, Colors.red),
                           ],
                         ),
                       ],

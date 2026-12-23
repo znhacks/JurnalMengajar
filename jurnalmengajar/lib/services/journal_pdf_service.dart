@@ -539,7 +539,7 @@ class JournalPdfService {
         ),
         pw.SizedBox(width: 8),
         _buildStatCard(
-          'Alpha (A)',
+          'Alpa (A)',
           '$totalAlpha',
           PdfColors.red800,
           ttfBold,
@@ -648,7 +648,7 @@ class JournalPdfService {
         hourText = 'Ke-${hours.first}-${hours.last}';
       }
 
-      // Format catatan: bersihkan header "Keterangan Absensi:" agar langsung menampilkan rincian sakit, izin, alfa
+      // Format catatan: bersihkan header "Keterangan Absensi:" agar langsung menampilkan rincian sakit, izin, alpa
       String noteStr = '-';
       if (j.note != null && j.note!.trim().isNotEmpty) {
         String cleanNote = j.note!.trim();
@@ -997,7 +997,7 @@ class JournalPdfService {
                 'Hadir (H)',
                 'Sakit (S)',
                 'Izin (I)',
-                'Alfa (A)',
+                'Alpa (A)',
                 'Total',
                 '% Kehadiran',
                 'Keterangan',

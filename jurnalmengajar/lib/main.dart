@@ -152,6 +152,8 @@ class _JurnalMengajarAppState extends State<JurnalMengajarApp> {
   void initState() {
     super.initState();
     _router = AppRouter.router(context);
+    _syncCurrentLocation();
+    _router.routerDelegate.addListener(_syncCurrentLocation);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -166,6 +168,11 @@ class _JurnalMengajarAppState extends State<JurnalMengajarApp> {
         context: context,
       );
     });
+  }
+
+  void _syncCurrentLocation() {
+    AppRouter.currentLocation.value =
+        _router.routerDelegate.currentConfiguration.uri.path;
   }
 
   void _handleAuthStateChange() {
@@ -187,6 +194,7 @@ class _JurnalMengajarAppState extends State<JurnalMengajarApp> {
 
   @override
   void dispose() {
+    _router.routerDelegate.removeListener(_syncCurrentLocation);
     _authProvider?.removeListener(_handleAuthStateChange);
     super.dispose();
   }

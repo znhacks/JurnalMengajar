@@ -85,14 +85,20 @@ void main() {
       connectivity.cancelTimersForTest();
       connectivity.reportOnline();
 
+      final routeNotifier = ValueNotifier<String>(
+        OfflineIndicatorWrapper.journalFormRoute,
+      );
+      addTearDown(routeNotifier.dispose);
+
       // Render aplikasi yang dibungkus OfflineIndicatorWrapper
       await tester.pumpWidget(
         ScreenUtilInit(
           designSize: const Size(375, 812),
-          builder: (context, child) => const MaterialApp(
+          builder: (context, child) => MaterialApp(
             home: Scaffold(
               body: OfflineIndicatorWrapper(
-                child: Center(child: Text('Konten Halaman Aplikasi')),
+                routeListenable: routeNotifier,
+                child: const Center(child: Text('Konten Halaman Aplikasi')),
               ),
             ),
           ),
@@ -260,13 +266,19 @@ void main() {
       connectivity.reportOnline();
       OfflineIndicatorWrapper.resetDialogCooldownForTest();
 
+      final routeNotifier = ValueNotifier<String>(
+        OfflineIndicatorWrapper.journalFormRoute,
+      );
+      addTearDown(routeNotifier.dispose);
+
       await tester.pumpWidget(
         ScreenUtilInit(
           designSize: const Size(1280, 800),
-          builder: (context, child) => const MaterialApp(
+          builder: (context, child) => MaterialApp(
             home: Scaffold(
               body: OfflineIndicatorWrapper(
-                child: Center(child: Text('Konten Web')),
+                routeListenable: routeNotifier,
+                child: const Center(child: Text('Konten Web')),
               ),
             ),
           ),
@@ -291,5 +303,54 @@ void main() {
       await tester.pumpAndSettle();
       connectivity.cancelTimersForTest();
     });
+
+    testWidgets(
+      '5. Dialog Koneksi Terputus hanya muncul di halaman input jurnal',
+      (tester) async {
+        final connectivity = ConnectivityService.instance;
+        connectivity.cancelTimersForTest();
+        connectivity.reportOnline();
+        OfflineIndicatorWrapper.resetDialogCooldownForTest();
+
+        final routeNotifier = ValueNotifier<String>('/guru/dashboard');
+        addTearDown(routeNotifier.dispose);
+
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(375, 812),
+            builder: (context, child) => MaterialApp(
+              home: Scaffold(
+                body: OfflineIndicatorWrapper(
+                  routeListenable: routeNotifier,
+                  child: const Center(child: Text('Konten Halaman')),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        connectivity.reportOffline();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Koneksi Terputus'), findsNothing);
+        expect(find.textContaining('Mode Offline'), findsOneWidget);
+
+        routeNotifier.value = OfflineIndicatorWrapper.journalFormRoute;
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 6));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Koneksi Terputus'), findsOneWidget);
+
+        await tester.tap(find.text('Mengerti'));
+        await tester.pumpAndSettle();
+        connectivity.reportOnline();
+        await tester.pumpAndSettle();
+        connectivity.cancelTimersForTest();
+      },
+    );
   });
 }

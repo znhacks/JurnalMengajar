@@ -24,7 +24,7 @@ void main() {
             'Keterangan Absensi:\n'
             'Sakit (3 siswa): Aditya Pratama, Ahmad Fauzi, Candra Kirana\n'
             'Izin (1 siswa): Bella Safira\n'
-            'Alfa (1 siswa): Budi Santoso\n\n'
+            'Alpa (1 siswa): Budi Santoso\n\n'
             'Catatan Pembelajaran:\nMateri selesai sampai latihan 4.',
       );
 

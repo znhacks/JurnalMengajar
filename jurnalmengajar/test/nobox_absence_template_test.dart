@@ -43,7 +43,7 @@ void main() {
       expect(msg, equals(expected));
     });
 
-    test('Formats absence message correctly for Alpha', () {
+    test('Formats absence message correctly for Alpa', () {
       final msg = NoboxWaService.formatAbsenceMessage(
         studentName: 'Citra Lestari',
         date: DateTime(2026, 9, 30),
@@ -56,7 +56,7 @@ void main() {
           'Menginfokan bahwa pada:\n'
           '📅 Tanggal: 30-9-2026\n'
           '📚 Mata Pelajaran: Bahasa Inggris\n\n'
-          'Pemberitahuan: Anak Anda tidak masuk karena: *Alpha*\n\n'
+          'Pemberitahuan: Anak Anda tidak masuk karena: *Alpa*\n\n'
           'Mohon bantuannya untuk memantau putra/putri Bapak/Ibu.\n'
           'Terima kasih.';
 

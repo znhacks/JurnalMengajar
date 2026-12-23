@@ -83,7 +83,7 @@ class StudentAbsenceRecord {
   final String subjectName;
   final String teacherName;
   final int teachingHour;
-  final String status; // 'Sakit', 'Izin', 'Alfa'
+  final String status; // 'Sakit', 'Izin', 'Alpa'
   final String journalId;
 
   StudentAbsenceRecord({

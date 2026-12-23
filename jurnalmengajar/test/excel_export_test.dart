@@ -38,7 +38,7 @@ void main() {
         'Hadir',
         'Sakit',
         'Izin',
-        'Alpha',
+        'Alpa',
         'Status Verifikasi',
       ];
 
