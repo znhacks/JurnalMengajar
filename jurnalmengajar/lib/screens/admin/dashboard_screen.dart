@@ -19,6 +19,7 @@ import '../../core/utils/schedule_grouper.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/warning_letter_provider.dart';
 import '../../widgets/role_badge.dart';
+import '../../widgets/profile_photo_view.dart';
 import '../../widgets/school_switcher_modal.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../core/theme/app_theme.dart';
@@ -367,606 +368,800 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       },
       child: AppScaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
-          centerTitle: true,
-          scrolledUnderElevation: 0,
-          title: Builder(
-            builder: (context) {
-              final titleWidget = Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                child: Column(
-                  children: [
-                    Text(
-                      'Dashboard Admin',
-                      style: GoogleFonts.hankenGrotesk(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          authProvider.activeSchoolName,
-                          style: GoogleFonts.hankenGrotesk(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF2563EB),
-                          ),
-                        ),
-                        if (!authProvider.isAdminAsli ||
-                            authProvider.hasMultipleSchools) ...[
-                          SizedBox(width: 4.w),
-                          Icon(
-                            Icons.unfold_more_rounded,
-                            size: 14.sp,
-                            color: const Color(0xFF2563EB),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              );
-
-              final canSwitch =
-                  !authProvider.isAdminAsli || authProvider.hasMultipleSchools;
-              if (!canSwitch) return titleWidget;
-
-              return InkWell(
-                onTap: () => SchoolSwitcherModal.show(context),
-                borderRadius: BorderRadius.circular(8.r),
-                child: titleWidget,
-              );
-            },
-          ),
-          actions: [
-            Padding(
-              padding: EdgeInsets.only(right: 14.w),
-              child: Builder(
-                builder: (context) {
-                  final canSwitch =
-                      !authProvider.isAdminAsli ||
-                      authProvider.hasMultipleSchools;
-                  return RoleBadge(
-                    role: authProvider.activeRole,
-                    fontSize: 10.sp,
-                    onTap: canSwitch
-                        ? () => SchoolSwitcherModal.show(context)
-                        : null,
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
         drawer: const AdminDrawer(currentRoute: '/admin/dashboard'),
-        body: isLoading && schoolSchedules.isEmpty && schoolJournals.isEmpty
-            ? const AppLoadingWidget(message: 'Memuat dashboard...')
-            : loadError != null &&
-                  schoolSchedules.isEmpty &&
-                  schoolJournals.isEmpty
-            ? AppErrorWidget(message: loadError, onRetry: _refreshData)
-            : RefreshIndicator(
-                onRefresh: _refreshData,
-                color: const Color(0xFF2563EB),
-                child: SafeArea(
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 20.h),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 1. Calendar Card (Top Section)
-                          _buildCalendarCard(
-                            calendarLookup,
-                            hasHighlightBefore,
-                            hasHighlightAfter,
-                          ),
-                          SizedBox(height: 14.h),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 4.h),
+                child: _buildTopHeader(context, authProvider),
+              ),
+              Expanded(
+                child:
+                    isLoading &&
+                        schoolSchedules.isEmpty &&
+                        schoolJournals.isEmpty
+                    ? const AppLoadingWidget(message: 'Memuat dashboard...')
+                    : loadError != null &&
+                          schoolSchedules.isEmpty &&
+                          schoolJournals.isEmpty
+                    ? AppErrorWidget(message: loadError, onRetry: _refreshData)
+                    : RefreshIndicator(
+                        onRefresh: _refreshData,
+                        color: const Color(0xFF2563EB),
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 20.h),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildDashboardHeading(context, authProvider),
+                                SizedBox(height: 14.h),
 
-                          // 2. Stat Cards Row (4 Grid Cards)
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildStatCard(
-                                  'Jadwal',
-                                  '${groupedSchedulesForDay.length}',
-                                  Icons.calendar_month_rounded,
-                                  accentColor: const Color(0xFF2563EB),
-                                  bgColor: const Color(0xFFEFF6FF),
-                                  borderColor: const Color(0xFFDBEAFE),
-                                  onTap: () => context.push(
-                                    '/admin/schedules?${_statQuery()}',
-                                  ),
+                                // 1. Calendar Card (Top Section)
+                                _buildCalendarCard(
+                                  calendarLookup,
+                                  hasHighlightBefore,
+                                  hasHighlightAfter,
                                 ),
-                              ),
-                              SizedBox(width: 8.w),
-                              Expanded(
-                                child: _buildStatCard(
-                                  'Belum Diisi',
-                                  '$unsubmittedCount',
-                                  Icons.pending_actions_rounded,
-                                  accentColor: const Color(0xFFE11D48),
-                                  bgColor: const Color(0xFFFFE4E6),
-                                  borderColor: const Color(0xFFFECDD3),
-                                  onTap: () => context.push(
-                                    '/admin/journals?${_statQuery(tab: 1)}',
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 8.w),
-                              Expanded(
-                                child: _buildStatCard(
-                                  'Pending',
-                                  '$totalPending',
-                                  Icons.rate_review_rounded,
-                                  accentColor: const Color(0xFFD97706),
-                                  bgColor: const Color(0xFFFEF3C7),
-                                  borderColor: const Color(0xFFFDE68A),
-                                  onTap: () =>
-                                      context.push('/admin/journals?tab=2'),
-                                ),
-                              ),
-                              SizedBox(width: 8.w),
-                              Expanded(
-                                child: _buildStatCard(
-                                  'Jurnal',
-                                  '$totalJournals',
-                                  Icons.assignment_rounded,
-                                  accentColor: const Color(0xFF0284C7),
-                                  bgColor: const Color(0xFFF0F9FF),
-                                  borderColor: const Color(0xFFBAE6FD),
-                                  onTap: () => context.push(
-                                    '/admin/journals?${_statQuery()}',
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 10.h),
+                                SizedBox(height: 14.h),
 
-                          // Baris tautan cepat ke Laporan & Statistik
-                          Row(
-                            children: [
-                              Expanded(
-                                child: InkWell(
-                                  onTap: () =>
-                                      context.push('/admin/teacher-statistics'),
-                                  borderRadius: BorderRadius.circular(12.r),
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 10.w,
-                                      vertical: 10.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(0xFF1E293B)
-                                          : Colors.white,
-                                      borderRadius: BorderRadius.circular(12.r),
-                                      border: Border.all(
-                                        color: isDark
-                                            ? const Color(0xFF334155)
-                                            : const Color(0xFFE2E8F0),
+                                // 2. Stat Cards Row (4 Grid Cards)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _buildStatCard(
+                                        'Jadwal',
+                                        '${groupedSchedulesForDay.length}',
+                                        Icons.calendar_month_rounded,
+                                        accentColor: const Color(0xFF2563EB),
+                                        bgColor: const Color(0xFFEFF6FF),
+                                        borderColor: const Color(0xFFDBEAFE),
+                                        onTap: () => context.push(
+                                          '/admin/schedules?${_statQuery()}',
+                                        ),
                                       ),
                                     ),
-                                    child: Row(
+                                    SizedBox(width: 8.w),
+                                    Expanded(
+                                      child: _buildStatCard(
+                                        'Belum Diisi',
+                                        '$unsubmittedCount',
+                                        Icons.pending_actions_rounded,
+                                        accentColor: const Color(0xFFE11D48),
+                                        bgColor: const Color(0xFFFFE4E6),
+                                        borderColor: const Color(0xFFFECDD3),
+                                        onTap: () => context.push(
+                                          '/admin/journals?${_statQuery(tab: 1)}',
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    Expanded(
+                                      child: _buildStatCard(
+                                        'Pending',
+                                        '$totalPending',
+                                        Icons.rate_review_rounded,
+                                        accentColor: const Color(0xFFD97706),
+                                        bgColor: const Color(0xFFFEF3C7),
+                                        borderColor: const Color(0xFFFDE68A),
+                                        onTap: () => context.push(
+                                          '/admin/journals?tab=2',
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    Expanded(
+                                      child: _buildStatCard(
+                                        'Jurnal',
+                                        '$totalJournals',
+                                        Icons.assignment_rounded,
+                                        accentColor: const Color(0xFF0284C7),
+                                        bgColor: const Color(0xFFF0F9FF),
+                                        borderColor: const Color(0xFFBAE6FD),
+                                        onTap: () => context.push(
+                                          '/admin/journals?${_statQuery()}',
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: 10.h),
+
+                                // Baris tautan cepat ke Laporan & Statistik
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: InkWell(
+                                        onTap: () => context.push(
+                                          '/admin/teacher-statistics',
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          12.r,
+                                        ),
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 10.w,
+                                            vertical: 10.h,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isDark
+                                                ? const Color(0xFF1E293B)
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              12.r,
+                                            ),
+                                            border: Border.all(
+                                              color: isDark
+                                                  ? const Color(0xFF334155)
+                                                  : const Color(0xFFE2E8F0),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                padding: EdgeInsets.all(7.w),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFF2563EB,
+                                                  ).withValues(alpha: 0.1),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        8.r,
+                                                      ),
+                                                ),
+                                                child: Icon(
+                                                  Icons.analytics_rounded,
+                                                  size: 18.r,
+                                                  color: const Color(
+                                                    0xFF2563EB,
+                                                  ),
+                                                ),
+                                              ),
+                                              SizedBox(width: 8.w),
+                                              Expanded(
+                                                child: Text(
+                                                  'Statistik Guru',
+                                                  style:
+                                                      GoogleFonts.hankenGrotesk(
+                                                        fontSize: 12.5.sp,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: Theme.of(
+                                                          context,
+                                                        ).colorScheme.onSurface,
+                                                      ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(width: 8.w),
+                                    Expanded(
+                                      child: InkWell(
+                                        onTap: () => context.push(
+                                          '/admin/class-attendance-recap',
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          12.r,
+                                        ),
+                                        child: Container(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 10.w,
+                                            vertical: 10.h,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isDark
+                                                ? const Color(0xFF1E293B)
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              12.r,
+                                            ),
+                                            border: Border.all(
+                                              color: isDark
+                                                  ? const Color(0xFF334155)
+                                                  : const Color(0xFFE2E8F0),
+                                            ),
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                padding: EdgeInsets.all(7.w),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(
+                                                    0xFF0D9488,
+                                                  ).withValues(alpha: 0.1),
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                        8.r,
+                                                      ),
+                                                ),
+                                                child: Icon(
+                                                  Icons.fact_check_rounded,
+                                                  size: 18.r,
+                                                  color: const Color(
+                                                    0xFF0D9488,
+                                                  ),
+                                                ),
+                                              ),
+                                              SizedBox(width: 8.w),
+                                              Expanded(
+                                                child: Text(
+                                                  'Kehadiran',
+                                                  style:
+                                                      GoogleFonts.hankenGrotesk(
+                                                        fontSize: 12.5.sp,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: Theme.of(
+                                                          context,
+                                                        ).colorScheme.onSurface,
+                                                      ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                SizedBox(height: 12.h),
+
+                                // 4. Banner Hari Libur / Minggu / Cuti Guru (Jika Tanggal Terpilih Libur atau Izin)
+                                Builder(
+                                  builder: (context) {
+                                    final holidayProvider =
+                                        Provider.of<HolidayProvider>(
+                                          context,
+                                          listen: false,
+                                        );
+                                    final holiday = holidayProvider
+                                        .getHolidayForDate(_selectedDay);
+                                    final isSunday =
+                                        _selectedDay.weekday == DateTime.sunday;
+                                    final absenceJournal =
+                                        _selectedTeacherId != null
+                                        ? schoolJournals
+                                              .cast<JournalModel?>()
+                                              .firstWhere(
+                                                (j) =>
+                                                    j != null &&
+                                                    j.teacherId ==
+                                                        _selectedTeacherId &&
+                                                    j.date.year ==
+                                                        _selectedDay.year &&
+                                                    j.date.month ==
+                                                        _selectedDay.month &&
+                                                    j.date.day ==
+                                                        _selectedDay.day &&
+                                                    j.isTeacherAbsence &&
+                                                    j.status != 'rejected',
+                                                orElse: () => null,
+                                              )
+                                        : null;
+
+                                    if (holiday != null) {
+                                      return Container(
+                                        width: double.infinity,
+                                        margin: EdgeInsets.only(bottom: 10.h),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 14.w,
+                                          vertical: 10.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEF4444)
+                                              .withValues(
+                                                alpha: isDark ? 0.2 : 0.08,
+                                              ),
+                                          borderRadius: BorderRadius.circular(
+                                            12.r,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(
+                                              0xFFEF4444,
+                                            ).withValues(alpha: 0.3),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              padding: EdgeInsets.all(6.w),
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFEF4444),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                Icons.event_busy_rounded,
+                                                size: 14.r,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            SizedBox(width: 10.w),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    'Hari Libur: ${holiday.title}',
+                                                    style:
+                                                        GoogleFonts.hankenGrotesk(
+                                                          fontSize: 13.sp,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: isDark
+                                                              ? const Color(
+                                                                  0xFFFCA5A5,
+                                                                )
+                                                              : const Color(
+                                                                  0xFFB91C1C,
+                                                                ),
+                                                        ),
+                                                  ),
+                                                  if (holiday.description !=
+                                                          null &&
+                                                      holiday
+                                                          .description!
+                                                          .isNotEmpty &&
+                                                      holiday.description !=
+                                                          holiday.title)
+                                                    Text(
+                                                      holiday.description!,
+                                                      style: TextStyle(
+                                                        fontSize: 11.5.sp,
+                                                        color: isDark
+                                                            ? const Color(
+                                                                0xFFFCA5A5,
+                                                              )
+                                                            : const Color(
+                                                                0xFFB91C1C,
+                                                              ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    } else if (absenceJournal != null) {
+                                      return Container(
+                                        width: double.infinity,
+                                        margin: EdgeInsets.only(bottom: 10.h),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 14.w,
+                                          vertical: 10.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEF4444)
+                                              .withValues(
+                                                alpha: isDark ? 0.2 : 0.08,
+                                              ),
+                                          borderRadius: BorderRadius.circular(
+                                            12.r,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(
+                                              0xFFEF4444,
+                                            ).withValues(alpha: 0.3),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Container(
+                                              padding: EdgeInsets.all(6.w),
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFEF4444),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: Icon(
+                                                Icons.person_off_rounded,
+                                                size: 14.r,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            SizedBox(width: 10.w),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    'Izin / Cuti',
+                                                    style:
+                                                        GoogleFonts.hankenGrotesk(
+                                                          fontSize: 13.sp,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                          color: isDark
+                                                              ? const Color(
+                                                                  0xFFFCA5A5,
+                                                                )
+                                                              : const Color(
+                                                                  0xFFB91C1C,
+                                                                ),
+                                                        ),
+                                                  ),
+                                                  if (absenceJournal.note !=
+                                                          null &&
+                                                      absenceJournal
+                                                          .note!
+                                                          .isNotEmpty)
+                                                    Text(
+                                                      absenceJournal.note!,
+                                                      style: TextStyle(
+                                                        fontSize: 11.5.sp,
+                                                        color: isDark
+                                                            ? const Color(
+                                                                0xFFFCA5A5,
+                                                              )
+                                                            : const Color(
+                                                                0xFFB91C1C,
+                                                              ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    } else if (isSunday) {
+                                      return Container(
+                                        width: double.infinity,
+                                        margin: EdgeInsets.only(bottom: 10.h),
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 14.w,
+                                          vertical: 10.h,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEF4444)
+                                              .withValues(
+                                                alpha: isDark ? 0.15 : 0.06,
+                                              ),
+                                          borderRadius: BorderRadius.circular(
+                                            12.r,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(
+                                              0xFFEF4444,
+                                            ).withValues(alpha: 0.25),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.weekend_rounded,
+                                              size: 18.r,
+                                              color: const Color(0xFFEF4444),
+                                            ),
+                                            SizedBox(width: 8.w),
+                                            Text(
+                                              'Hari Minggu',
+                                              style: GoogleFonts.hankenGrotesk(
+                                                fontSize: 12.5.sp,
+                                                fontWeight: FontWeight.w700,
+                                                color: isDark
+                                                    ? const Color(0xFFFCA5A5)
+                                                    : const Color(0xFFB91C1C),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }
+                                    return const SizedBox.shrink();
+                                  },
+                                ),
+
+                                // 5. Jurnal & Jadwal Kelas Hari Ini
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
                                       children: [
+                                        Text(
+                                          'Jurnal Mengajar',
+                                          style: GoogleFonts.hankenGrotesk(
+                                            fontSize: 15.sp,
+                                            fontWeight: FontWeight.w800,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
+                                          ),
+                                        ),
+                                        SizedBox(width: 8.w),
                                         Container(
-                                          padding: EdgeInsets.all(7.w),
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 8.w,
+                                            vertical: 2.h,
+                                          ),
                                           decoration: BoxDecoration(
                                             color: const Color(
                                               0xFF2563EB,
                                             ).withValues(alpha: 0.1),
                                             borderRadius: BorderRadius.circular(
-                                              8.r,
+                                              10.r,
                                             ),
                                           ),
-                                          child: Icon(
-                                            Icons.analytics_rounded,
-                                            size: 18.r,
-                                            color: const Color(0xFF2563EB),
-                                          ),
-                                        ),
-                                        SizedBox(width: 8.w),
-                                        Expanded(
                                           child: Text(
-                                            'Statistik Guru',
+                                            '${groupedSchedulesForDay.length} Kelas',
                                             style: GoogleFonts.hankenGrotesk(
-                                              fontSize: 12.5.sp,
-                                              fontWeight: FontWeight.bold,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurface,
+                                              fontSize: 11.sp,
+                                              fontWeight: FontWeight.w700,
+                                              color: const Color(0xFF2563EB),
                                             ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
                                       ],
                                     ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(width: 8.w),
-                              Expanded(
-                                child: InkWell(
-                                  onTap: () => context.push(
-                                    '/admin/class-attendance-recap',
-                                  ),
-                                  borderRadius: BorderRadius.circular(12.r),
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 10.w,
-                                      vertical: 10.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(0xFF1E293B)
-                                          : Colors.white,
-                                      borderRadius: BorderRadius.circular(12.r),
-                                      border: Border.all(
-                                        color: isDark
-                                            ? const Color(0xFF334155)
-                                            : const Color(0xFFE2E8F0),
+                                    if (groupedSchedulesForDay.isNotEmpty)
+                                      TextButton(
+                                        onPressed: () => context.push(
+                                          '/admin/schedules?${_statQuery()}',
+                                        ),
+                                        style: TextButton.styleFrom(
+                                          visualDensity: VisualDensity.compact,
+                                          padding: EdgeInsets.zero,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              'Jadwal',
+                                              style: GoogleFonts.hankenGrotesk(
+                                                fontSize: 12.sp,
+                                                fontWeight: FontWeight.w700,
+                                                color: const Color(0xFF2563EB),
+                                              ),
+                                            ),
+                                            SizedBox(width: 2.w),
+                                            Icon(
+                                              Icons.chevron_right_rounded,
+                                              size: 16.r,
+                                              color: const Color(0xFF2563EB),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Container(
-                                          padding: EdgeInsets.all(7.w),
-                                          decoration: BoxDecoration(
-                                            color: const Color(
-                                              0xFF0D9488,
-                                            ).withValues(alpha: 0.1),
-                                            borderRadius: BorderRadius.circular(
-                                              8.r,
-                                            ),
-                                          ),
-                                          child: Icon(
-                                            Icons.fact_check_rounded,
-                                            size: 18.r,
-                                            color: const Color(0xFF0D9488),
-                                          ),
-                                        ),
-                                        SizedBox(width: 8.w),
-                                        Expanded(
-                                          child: Text(
-                                            'Kehadiran',
-                                            style: GoogleFonts.hankenGrotesk(
-                                              fontSize: 12.5.sp,
-                                              fontWeight: FontWeight.bold,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurface,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                  ],
                                 ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 12.h),
+                                SizedBox(height: 10.h),
 
-                          // 4. Banner Hari Libur / Minggu / Cuti Guru (Jika Tanggal Terpilih Libur atau Izin)
-                          Builder(
-                            builder: (context) {
-                              final holidayProvider =
-                                  Provider.of<HolidayProvider>(
+                                if (groupedSchedulesForDay.isEmpty)
+                                  _buildEmptyAgenda(
                                     context,
-                                    listen: false,
-                                  );
-                              final holiday = holidayProvider.getHolidayForDate(
-                                _selectedDay,
-                              );
-                              final isSunday =
-                                  _selectedDay.weekday == DateTime.sunday;
-                              final absenceJournal = _selectedTeacherId != null
-                                  ? schoolJournals
-                                        .cast<JournalModel?>()
-                                        .firstWhere(
-                                          (j) =>
-                                              j != null &&
-                                              j.teacherId ==
-                                                  _selectedTeacherId &&
-                                              j.date.year ==
-                                                  _selectedDay.year &&
-                                              j.date.month ==
-                                                  _selectedDay.month &&
-                                              j.date.day == _selectedDay.day &&
-                                              j.isTeacherAbsence &&
-                                              j.status != 'rejected',
-                                          orElse: () => null,
-                                        )
-                                  : null;
-
-                              if (holiday != null) {
-                                return Container(
-                                  width: double.infinity,
-                                  margin: EdgeInsets.only(bottom: 10.h),
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 14.w,
-                                    vertical: 10.h,
+                                    isDark,
+                                    schoolJournals,
+                                  )
+                                else
+                                  ListView.separated(
+                                    shrinkWrap: true,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    itemCount: groupedSchedulesForDay.length,
+                                    separatorBuilder: (_, index) =>
+                                        SizedBox(height: 10.h),
+                                    itemBuilder: (context, index) {
+                                      final group =
+                                          groupedSchedulesForDay[index];
+                                      return _buildAgendaCard(
+                                        context: context,
+                                        group: group,
+                                        masterProvider: masterProvider,
+                                        journalProvider: journalProvider,
+                                        isDark: isDark,
+                                      );
+                                    },
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(
-                                      0xFFEF4444,
-                                    ).withValues(alpha: isDark ? 0.2 : 0.08),
-                                    borderRadius: BorderRadius.circular(12.r),
-                                    border: Border.all(
-                                      color: const Color(
-                                        0xFFEF4444,
-                                      ).withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: EdgeInsets.all(6.w),
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFEF4444),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          Icons.event_busy_rounded,
-                                          size: 14.r,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      SizedBox(width: 10.w),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Hari Libur: ${holiday.title}',
-                                              style: GoogleFonts.hankenGrotesk(
-                                                fontSize: 13.sp,
-                                                fontWeight: FontWeight.w700,
-                                                color: isDark
-                                                    ? const Color(0xFFFCA5A5)
-                                                    : const Color(0xFFB91C1C),
-                                              ),
-                                            ),
-                                            if (holiday.description != null &&
-                                                holiday
-                                                    .description!
-                                                    .isNotEmpty &&
-                                                holiday.description !=
-                                                    holiday.title)
-                                              Text(
-                                                holiday.description!,
-                                                style: TextStyle(
-                                                  fontSize: 11.5.sp,
-                                                  color: isDark
-                                                      ? const Color(0xFFFCA5A5)
-                                                      : const Color(0xFFB91C1C),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              } else if (absenceJournal != null) {
-                                return Container(
-                                  width: double.infinity,
-                                  margin: EdgeInsets.only(bottom: 10.h),
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 14.w,
-                                    vertical: 10.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(
-                                      0xFFEF4444,
-                                    ).withValues(alpha: isDark ? 0.2 : 0.08),
-                                    borderRadius: BorderRadius.circular(12.r),
-                                    border: Border.all(
-                                      color: const Color(
-                                        0xFFEF4444,
-                                      ).withValues(alpha: 0.3),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        padding: EdgeInsets.all(6.w),
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFEF4444),
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: Icon(
-                                          Icons.person_off_rounded,
-                                          size: 14.r,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      SizedBox(width: 10.w),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              'Izin / Cuti',
-                                              style: GoogleFonts.hankenGrotesk(
-                                                fontSize: 13.sp,
-                                                fontWeight: FontWeight.w700,
-                                                color: isDark
-                                                    ? const Color(0xFFFCA5A5)
-                                                    : const Color(0xFFB91C1C),
-                                              ),
-                                            ),
-                                            if (absenceJournal.note != null &&
-                                                absenceJournal.note!.isNotEmpty)
-                                              Text(
-                                                absenceJournal.note!,
-                                                style: TextStyle(
-                                                  fontSize: 11.5.sp,
-                                                  color: isDark
-                                                      ? const Color(0xFFFCA5A5)
-                                                      : const Color(0xFFB91C1C),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              } else if (isSunday) {
-                                return Container(
-                                  width: double.infinity,
-                                  margin: EdgeInsets.only(bottom: 10.h),
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 14.w,
-                                    vertical: 10.h,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(
-                                      0xFFEF4444,
-                                    ).withValues(alpha: isDark ? 0.15 : 0.06),
-                                    borderRadius: BorderRadius.circular(12.r),
-                                    border: Border.all(
-                                      color: const Color(
-                                        0xFFEF4444,
-                                      ).withValues(alpha: 0.25),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.weekend_rounded,
-                                        size: 18.r,
-                                        color: const Color(0xFFEF4444),
-                                      ),
-                                      SizedBox(width: 8.w),
-                                      Text(
-                                        'Hari Minggu',
-                                        style: GoogleFonts.hankenGrotesk(
-                                          fontSize: 12.5.sp,
-                                          fontWeight: FontWeight.w700,
-                                          color: isDark
-                                              ? const Color(0xFFFCA5A5)
-                                              : const Color(0xFFB91C1C),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }
-                              return const SizedBox.shrink();
-                            },
-                          ),
-
-                          // 5. Jurnal & Jadwal Kelas Hari Ini
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'Jurnal Mengajar',
-                                    style: GoogleFonts.hankenGrotesk(
-                                      fontSize: 15.sp,
-                                      fontWeight: FontWeight.w800,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurface,
-                                    ),
-                                  ),
-                                  SizedBox(width: 8.w),
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 8.w,
-                                      vertical: 2.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFF2563EB,
-                                      ).withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(10.r),
-                                    ),
-                                    child: Text(
-                                      '${groupedSchedulesForDay.length} Kelas',
-                                      style: GoogleFonts.hankenGrotesk(
-                                        fontSize: 11.sp,
-                                        fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF2563EB),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (groupedSchedulesForDay.isNotEmpty)
-                                TextButton(
-                                  onPressed: () => context.push(
-                                    '/admin/schedules?${_statQuery()}',
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: EdgeInsets.zero,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        'Jadwal',
-                                        style: GoogleFonts.hankenGrotesk(
-                                          fontSize: 12.sp,
-                                          fontWeight: FontWeight.w700,
-                                          color: const Color(0xFF2563EB),
-                                        ),
-                                      ),
-                                      SizedBox(width: 2.w),
-                                      Icon(
-                                        Icons.chevron_right_rounded,
-                                        size: 16.r,
-                                        color: const Color(0xFF2563EB),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                          SizedBox(height: 10.h),
-
-                          if (groupedSchedulesForDay.isEmpty)
-                            _buildEmptyAgenda(context, isDark, schoolJournals)
-                          else
-                            ListView.separated(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: groupedSchedulesForDay.length,
-                              separatorBuilder: (_, index) =>
-                                  SizedBox(height: 10.h),
-                              itemBuilder: (context, index) {
-                                final group = groupedSchedulesForDay[index];
-                                return _buildAgendaCard(
-                                  context: context,
-                                  group: group,
-                                  masterProvider: masterProvider,
-                                  journalProvider: journalProvider,
-                                  isDark: isDark,
-                                );
-                              },
+                              ],
                             ),
-                        ],
+                          ),
+                        ),
                       ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopHeader(BuildContext context, AuthProvider authProvider) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final currentUser = authProvider.currentUser;
+    final photoUrl =
+        currentUser?.photoUrl != null &&
+            currentUser!.photoUrl!.startsWith('http')
+        ? currentUser.photoUrl
+        : null;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        AppMenuButton(
+          child: Builder(
+            builder: (ctx) {
+              return InkWell(
+                onTap: () {
+                  final rootScaffold = ctx
+                      .findRootAncestorStateOfType<ScaffoldState>();
+                  if (rootScaffold != null && rootScaffold.hasDrawer) {
+                    rootScaffold.openDrawer();
+                  } else {
+                    final scaffoldState = Scaffold.maybeOf(ctx);
+                    if (scaffoldState != null && scaffoldState.hasDrawer) {
+                      scaffoldState.openDrawer();
+                    }
+                  }
+                },
+                borderRadius: BorderRadius.circular(50.r),
+                child: Container(
+                  width: 44.w,
+                  height: 44.w,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: colorScheme.outlineVariant),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.menu_rounded,
+                      color: colorScheme.onSurface,
+                      size: 22,
                     ),
                   ),
                 ),
+              );
+            },
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/logoApp.png',
+              height: 30.h,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => Image.asset(
+                'assets/LogoJr.png',
+                height: 30.h,
+                fit: BoxFit.contain,
               ),
-      ),
+            ),
+            SizedBox(width: 8.w),
+            Text(
+              'Jurnal Mengajar',
+              style: GoogleFonts.hankenGrotesk(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w800,
+                color: colorScheme.onSurface,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ],
+        ),
+        InkWell(
+          onTap: () => context.push('/admin/profile'),
+          borderRadius: BorderRadius.circular(50.r),
+          child: Container(
+            width: 46.w,
+            height: 46.w,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              shape: BoxShape.circle,
+              border: Border.all(color: colorScheme.outlineVariant),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(50.r),
+              child: ProfilePhotoView(
+                userId: currentUser?.id ?? '',
+                photoUrl: photoUrl,
+                fallback: const Center(
+                  child: Icon(
+                    Icons.face_rounded,
+                    color: Color(0xFF2563EB),
+                    size: 26,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDashboardHeading(
+    BuildContext context,
+    AuthProvider authProvider,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final canSwitch =
+        !authProvider.isAdminAsli || authProvider.hasMultipleSchools;
+    final schoolName = authProvider.activeSchoolName;
+
+    final schoolRow = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.business_rounded, color: Color(0xFF2563EB), size: 16),
+        SizedBox(width: 5.w),
+        Flexible(
+          child: Text(
+            schoolName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.hankenGrotesk(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: canSwitch
+                  ? const Color(0xFF2563EB)
+                  : colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        if (canSwitch) ...[
+          SizedBox(width: 4.w),
+          const Icon(
+            Icons.unfold_more_rounded,
+            color: Color(0xFF2563EB),
+            size: 16,
+          ),
+        ],
+      ],
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                'Dashboard Admin',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.hankenGrotesk(
+                  fontSize: 20.sp,
+                  height: 1.2,
+                  fontWeight: FontWeight.w800,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+            SizedBox(width: 8.w),
+            RoleBadge(
+              role: authProvider.activeRole,
+              fontSize: 10.sp,
+              onTap: canSwitch ? () => SchoolSwitcherModal.show(context) : null,
+            ),
+          ],
+        ),
+        SizedBox(height: 6.h),
+        if (canSwitch)
+          InkWell(
+            onTap: () => SchoolSwitcherModal.show(context),
+            borderRadius: BorderRadius.circular(8.r),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 2.h),
+              child: schoolRow,
+            ),
+          )
+        else
+          schoolRow,
+      ],
     );
   }
 

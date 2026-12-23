@@ -1651,7 +1651,6 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                         context,
                         id: 'hadir',
                         label: 'Hadir',
-                        subtitle: 'Mengajar',
                         icon: Icons.check_circle_outline_rounded,
                         color: const Color(0xFF10B981),
                         isSelected: _teacherAttendanceStatus == 'hadir',
@@ -1663,7 +1662,6 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                         context,
                         id: 'izin',
                         label: 'Izin',
-                        subtitle: 'Surat Izin',
                         icon: Icons.assignment_outlined,
                         color: const Color(0xFFF59E0B),
                         isSelected: _teacherAttendanceStatus == 'izin',
@@ -1675,7 +1673,6 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                         context,
                         id: 'sakit',
                         label: 'Sakit',
-                        subtitle: 'Surat Dokter',
                         icon: Icons.local_hospital_outlined,
                         color: const Color(0xFFEF4444),
                         isSelected: _teacherAttendanceStatus == 'sakit',
@@ -1838,27 +1835,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
 
                 // Normal Teaching Inputs (Only when hadir)
                 if (_teacherAttendanceStatus == 'hadir') ...[
-                  // Tujuan Pembelajaran (TP / CP / KD) - Opsional
-                  Text(
-                    'Tujuan Pembelajaran',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  TextFormField(
-                    controller: _learningObjectiveController,
-                    maxLines: 2,
-                    decoration: const InputDecoration(
-                      hintText:
-                          'Opsional: Mis. Siswa mampu menganalisis konsep...',
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-
-                  // Materi Pembelajaran (Required) + Salin dari pertemuan lain
+                  // Materi Pembelajaran (Wajib) + Salin dari pertemuan lain
                   Builder(
                     builder: (context) {
                       final isDark =
@@ -1932,6 +1909,10 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                           'Jelaskan secara ringkas materi yang diajarkan hari ini...',
                     ),
                   ),
+                  SizedBox(height: 20.h),
+
+                  // Lampiran Foto Kegiatan (Wajib min. 1)
+                  _buildAttachmentSection(context),
                   SizedBox(height: 20.h),
 
                   // Absensi Siswa
@@ -2296,10 +2277,34 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                       );
                     },
                   ),
-                  SizedBox(height: 24.h),
+                  SizedBox(height: 20.h),
+
+                  // Tujuan Pembelajaran (TP / CP / KD) - Opsional
+                  Text(
+                    'Tujuan Pembelajaran',
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  TextFormField(
+                    controller: _learningObjectiveController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      hintText:
+                          'Opsional: Mis. Siswa mampu menganalisis konsep...',
+                    ),
+                  ),
+                  SizedBox(height: 20.h),
+                ] else ...[
+                  // Lampiran surat wajib diisi sebelum keterangan tambahan.
+                  _buildAttachmentSection(context),
+                  SizedBox(height: 20.h),
                 ],
 
-                // Catatan
+                // Catatan Pembelajaran / Keterangan Tambahan (Opsional)
                 Text(
                   _teacherAttendanceStatus == 'hadir'
                       ? 'Catatan Pembelajaran'
@@ -2320,135 +2325,7 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
                         : 'Tuliskan alasan sakit / izin atau catatan untuk admin/kepala sekolah...',
                   ),
                 ),
-                SizedBox(height: 20.h),
-
-                // Lampiran Jurnal / Lampiran Surat
-                Row(
-                  children: [
-                    Text(
-                      _teacherAttendanceStatus == 'hadir'
-                          ? 'Lampiran Foto Kegiatan'
-                          : 'Foto Surat Keterangan / Izin',
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    Text(
-                      ' (Wajib min. 1)',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  _teacherAttendanceStatus == 'hadir'
-                      ? 'Tambahkan foto bukti kegiatan mengajar (1 - 3 foto)'
-                      : 'Lampirkan foto surat dokter / surat izin resmi (1 - 3 foto)',
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                SizedBox(height: 10.h),
-                Builder(
-                  builder: (context) {
-                    final totalSlots =
-                        _existingImageUrls.length + _imageBytesList.length;
-                    final canAdd = totalSlots < _maxImages;
-                    final isDark =
-                        Theme.of(context).brightness == Brightness.dark;
-
-                    return Wrap(
-                      spacing: 10.w,
-                      runSpacing: 10.h,
-                      children: [
-                        // Existing photos (from edit mode)
-                        for (int i = 0; i < _existingImageUrls.length; i++)
-                          _buildPhotoTile(
-                            child: _existingImageUrls[i].startsWith('http')
-                                ? Image.network(
-                                    _existingImageUrls[i],
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (ctx, err, st) => const Icon(
-                                      Icons.broken_image,
-                                      color: Colors.grey,
-                                    ),
-                                  )
-                                : const Icon(Icons.image, color: Colors.grey),
-                            onDelete: () =>
-                                setState(() => _existingImageUrls.removeAt(i)),
-                          ),
-                        // New photos
-                        for (int i = 0; i < _imageBytesList.length; i++)
-                          _buildPhotoTile(
-                            child: Image.memory(
-                              _imageBytesList[i],
-                              fit: BoxFit.cover,
-                            ),
-                            onDelete: () => setState(() {
-                              _imageBytesList.removeAt(i);
-                              _imageNamesList.removeAt(i);
-                            }),
-                          ),
-                        // Add button slot
-                        if (canAdd)
-                          InkWell(
-                            onTap: _showImageSourceDialog,
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              width: 80.w,
-                              height: 80.w,
-                              decoration: BoxDecoration(
-                                color: isDark
-                                    ? Theme.of(
-                                        context,
-                                      ).colorScheme.surfaceContainerHighest
-                                    : const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: isDark
-                                      ? const Color(0xFF334155)
-                                      : const Color(0xFFCBD5E1),
-                                  style: BorderStyle.solid,
-                                ),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    _teacherAttendanceStatus == 'hadir'
-                                        ? Icons.add_a_photo_outlined
-                                        : Icons.upload_file_outlined,
-                                    size: 22.r,
-                                    color: const Color(0xFF2563EB),
-                                  ),
-                                  SizedBox(height: 4.h),
-                                  Text(
-                                    _teacherAttendanceStatus == 'hadir'
-                                        ? 'Tambah\nFoto'
-                                        : 'Unggah\nSurat',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 9.sp,
-                                      color: const Color(0xFF2563EB),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-                SizedBox(height: 40.h),
+                SizedBox(height: 24.h),
 
                 // Submit Button
                 ElevatedButton(
@@ -2490,84 +2367,217 @@ class _FormJurnalScreenState extends State<FormJurnalScreen> {
     );
   }
 
+  Widget _buildAttachmentSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              _teacherAttendanceStatus == 'hadir'
+                  ? 'Lampiran Foto Kegiatan'
+                  : 'Foto Surat Keterangan / Izin',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.bold,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+            Text(
+              ' (Wajib min. 1)',
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.bold,
+                color: Colors.red,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 4.h),
+        Text(
+          _teacherAttendanceStatus == 'hadir'
+              ? 'Tambahkan foto bukti kegiatan mengajar (1 - 3 foto)'
+              : 'Lampirkan foto surat dokter / surat izin resmi (1 - 3 foto)',
+          style: TextStyle(
+            fontSize: 11.sp,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        SizedBox(height: 10.h),
+        Builder(
+          builder: (context) {
+            final totalSlots =
+                _existingImageUrls.length + _imageBytesList.length;
+            final canAdd = totalSlots < _maxImages;
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+
+            return Wrap(
+              spacing: 10.w,
+              runSpacing: 10.h,
+              children: [
+                // Existing photos (from edit mode)
+                for (int i = 0; i < _existingImageUrls.length; i++)
+                  _buildPhotoTile(
+                    child: _existingImageUrls[i].startsWith('http')
+                        ? Image.network(
+                            _existingImageUrls[i],
+                            fit: BoxFit.cover,
+                            errorBuilder: (ctx, err, st) => const Icon(
+                              Icons.broken_image,
+                              color: Colors.grey,
+                            ),
+                          )
+                        : const Icon(Icons.image, color: Colors.grey),
+                    onDelete: () =>
+                        setState(() => _existingImageUrls.removeAt(i)),
+                  ),
+                // New photos
+                for (int i = 0; i < _imageBytesList.length; i++)
+                  _buildPhotoTile(
+                    child: Image.memory(_imageBytesList[i], fit: BoxFit.cover),
+                    onDelete: () => setState(() {
+                      _imageBytesList.removeAt(i);
+                      _imageNamesList.removeAt(i);
+                    }),
+                  ),
+                // Add button slot
+                if (canAdd)
+                  InkWell(
+                    onTap: _showImageSourceDialog,
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 80.w,
+                      height: 80.w,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerHighest
+                            : const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isDark
+                              ? const Color(0xFF334155)
+                              : const Color(0xFFCBD5E1),
+                          style: BorderStyle.solid,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            _teacherAttendanceStatus == 'hadir'
+                                ? Icons.add_a_photo_outlined
+                                : Icons.upload_file_outlined,
+                            size: 22.r,
+                            color: const Color(0xFF2563EB),
+                          ),
+                          SizedBox(height: 4.h),
+                          Text(
+                            _teacherAttendanceStatus == 'hadir'
+                                ? 'Tambah\nFoto'
+                                : 'Unggah\nSurat',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 9.sp,
+                              color: const Color(0xFF2563EB),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildAttendanceTypeOption(
     BuildContext context, {
     required String id,
     required String label,
-    required String subtitle,
     required IconData icon,
     required Color color,
     required bool isSelected,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final selectedForeground = _attendanceForegroundColor(id, isDark);
 
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _teacherAttendanceStatus = id;
-        });
-      },
-      borderRadius: BorderRadius.circular(12.r),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? color.withValues(alpha: isDark ? 0.25 : 0.12)
-              : (isDark ? Theme.of(context).colorScheme.surface : Colors.white),
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _teacherAttendanceStatus = id;
+          });
+        },
+        borderRadius: BorderRadius.circular(12.r),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 8.w),
+          decoration: BoxDecoration(
             color: isSelected
-                ? color
-                : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
-            width: isSelected ? 2 : 1,
-          ),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.15),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          children: [
-            Icon(
-              icon,
+                ? color.withValues(alpha: isDark ? 0.25 : 0.12)
+                : (isDark ? Theme.of(context).colorScheme.surface : Colors.white),
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
               color: isSelected
                   ? color
-                  : Theme.of(context).colorScheme.onSurfaceVariant,
-              size: 22.sp,
+                  : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+              width: isSelected ? 1.5 : 1,
             ),
-            SizedBox(height: 6.h),
-            Text(
-              label,
-              style: GoogleFonts.hankenGrotesk(
-                fontSize: 13.sp,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected
-                    ? color
-                    : Theme.of(context).colorScheme.onSurface,
+          ),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    color: isSelected
+                        ? selectedForeground
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 18.sp,
+                  ),
+                  SizedBox(width: 6.w),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    style: GoogleFonts.hankenGrotesk(
+                      fontSize: 13.sp,
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w600,
+                      color: isSelected
+                          ? selectedForeground
+                          : Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                ],
               ),
             ),
-            SizedBox(height: 2.h),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.hankenGrotesk(
-                fontSize: 10.sp,
-                color: isSelected
-                    ? color.withValues(alpha: 0.9)
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  Color _attendanceForegroundColor(String id, bool isDark) {
+    switch (id) {
+      case 'hadir':
+        return isDark ? const Color(0xFF6EE7B7) : const Color(0xFF047857);
+      case 'izin':
+        return isDark ? const Color(0xFFFCD34D) : const Color(0xFF92400E);
+      default:
+        return isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C);
+    }
   }
 
   Widget _buildSummaryRow(BuildContext context, String label, String value) {
