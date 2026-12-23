@@ -377,8 +377,11 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Select 'Izin' status card by finding 'Surat Izin'
-    final izinCard = find.text('Surat Izin');
+    // Select 'Izin' status card
+    final izinCard = find.ancestor(
+      of: find.text('Izin'),
+      matching: find.byType(InkWell),
+    );
     expect(izinCard, findsOneWidget);
     await tester.tap(izinCard);
     await tester.pumpAndSettle();
