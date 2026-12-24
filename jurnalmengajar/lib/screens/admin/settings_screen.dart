@@ -14,6 +14,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/master_data_provider.dart';
 import '../../repositories/supabase_auth_repository.dart';
 import '../../widgets/admin_drawer.dart';
+import '../../core/constants/plan_benefits.dart';
 import '../../core/utils/helper.dart';
 import '../../core/services/cache_service.dart';
 import '../../widgets/app_scaffold.dart';
@@ -580,10 +581,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       }
 
       if (mounted) {
-        AppHelper.showSnackBar(
-          context,
-          'Identitas sekolah berhasil disimpan!',
-        );
+        AppHelper.showSnackBar(context, 'Identitas sekolah berhasil disimpan!');
       }
     } catch (e) {
       if (mounted) {
@@ -828,6 +826,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     final isEnterprise = matchedSchool.isEnterprise;
     final isPro = matchedSchool.isPro;
     final planName = matchedSchool.plan.toUpperCase();
+    final benefits = planBenefitsFor(matchedSchool.plan);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final themeColor = isUltra
@@ -868,163 +867,179 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
             ),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Detail paket yang akan diterapkan untuk sekolah ini:',
-              style: TextStyle(
-                fontSize: 13.sp,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            SizedBox(height: 14.h),
-            Container(
-              padding: EdgeInsets.all(14.w),
-              decoration: BoxDecoration(
-                color: isUltra
-                    ? (isDark
-                          ? const Color(0xFF1E3A8A).withValues(alpha: 0.35)
-                          : const Color(0xFFDBEAFE))
-                    : (isEnterprise
-                          ? (isDark
-                                ? const Color(
-                                    0xFF1E3A8A,
-                                  ).withValues(alpha: 0.35)
-                                : const Color(0xFFEFF6FF))
-                          : (isPro
-                                ? (isDark
-                                      ? const Color(
-                                          0xFF78350F,
-                                        ).withValues(alpha: 0.35)
-                                      : const Color(0xFFFFFBEB))
-                                : (isDark
-                                      ? const Color(
-                                          0xFF334155,
-                                        ).withValues(alpha: 0.35)
-                                      : const Color(0xFFF1F5F9)))),
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(
-                  color: themeColor.withValues(alpha: 0.5),
-                  width: 1.5,
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Detail paket yang akan diterapkan untuk sekolah ini:',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          matchedSchool.name.isNotEmpty
-                              ? matchedSchool.name
-                              : 'Sekolah Anda',
-                          style: GoogleFonts.hankenGrotesk(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 8.w,
-                          vertical: 3.h,
-                        ),
-                        decoration: BoxDecoration(
-                          color: themeColor,
-                          borderRadius: BorderRadius.circular(12.r),
-                        ),
-                        child: Text(
-                          '$planName PLAN',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
+              SizedBox(height: 14.h),
+              Container(
+                padding: EdgeInsets.all(14.w),
+                decoration: BoxDecoration(
+                  color: isUltra
+                      ? (isDark
+                            ? const Color(0xFF1E3A8A).withValues(alpha: 0.35)
+                            : const Color(0xFFDBEAFE))
+                      : (isEnterprise
+                            ? (isDark
+                                  ? const Color(
+                                      0xFF1E3A8A,
+                                    ).withValues(alpha: 0.35)
+                                  : const Color(0xFFEFF6FF))
+                            : (isPro
+                                  ? (isDark
+                                        ? const Color(
+                                            0xFF78350F,
+                                          ).withValues(alpha: 0.35)
+                                        : const Color(0xFFFFFBEB))
+                                  : (isDark
+                                        ? const Color(
+                                            0xFF334155,
+                                          ).withValues(alpha: 0.35)
+                                        : const Color(0xFFF1F5F9)))),
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(
+                    color: themeColor.withValues(alpha: 0.5),
+                    width: 1.5,
                   ),
-                  SizedBox(height: 6.h),
-                  Text(
-                    'Kode: ${matchedSchool.code ?? code}',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: isUltra
-                          ? (isDark
-                                ? const Color(0xFFDDD6FE)
-                                : const Color(0xFF1E40AF))
-                          : (isEnterprise
-                                ? (isDark
-                                      ? const Color(0xFFBAE6FD)
-                                      : const Color(0xFF2563EB))
-                                : (isPro
-                                      ? (isDark
-                                            ? const Color(0xFFFED7AA)
-                                            : const Color(0xFF92400E))
-                                      : (isDark
-                                            ? const Color(0xFF93C5FD)
-                                            : const Color(0xFF1E40AF)))),
-                      fontWeight: FontWeight.w600,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            matchedSchool.name.isNotEmpty
+                                ? matchedSchool.name
+                                : 'Sekolah Anda',
+                            style: GoogleFonts.hankenGrotesk(
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8.w,
+                            vertical: 3.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: themeColor,
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Text(
+                            benefits.label,
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  Divider(
-                    height: 16,
-                    color: isDark
-                        ? const Color(0xFF334155)
-                        : const Color(0xFFE2E8F0),
-                  ),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.people_outline_rounded,
-                        size: 16.sp,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        'Kapasitas Maksimal: ${matchedSchool.maxTeachers} Guru',
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4.h),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.check_circle_outline_rounded,
-                        size: 16.sp,
-                        color: const Color(0xFF2563EB),
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        isUltra
-                            ? 'Perks: Prioritas Khusus & Kapasitas 150 Guru'
+                    SizedBox(height: 6.h),
+                    Text(
+                      'Kode: ${matchedSchool.code ?? code}',
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: isUltra
+                            ? (isDark
+                                  ? const Color(0xFFDDD6FE)
+                                  : const Color(0xFF1E40AF))
                             : (isEnterprise
-                                  ? 'Perks: Akses Penuh Enterprise & Tak Terbatas'
+                                  ? (isDark
+                                        ? const Color(0xFFBAE6FD)
+                                        : const Color(0xFF2563EB))
                                   : (isPro
-                                        ? 'Perks: Prioritas & Multi-Sekolah'
-                                        : 'Perks: Fitur Standar Sekolah')),
-                        style: TextStyle(
-                          fontSize: 12.sp,
+                                        ? (isDark
+                                              ? const Color(0xFFFED7AA)
+                                              : const Color(0xFF92400E))
+                                        : (isDark
+                                              ? const Color(0xFF93C5FD)
+                                              : const Color(0xFF1E40AF)))),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Divider(
+                      height: 16,
+                      color: isDark
+                          ? const Color(0xFF334155)
+                          : const Color(0xFFE2E8F0),
+                    ),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.people_outline_rounded,
+                          size: 16.sp,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
+                        SizedBox(width: 6.w),
+                        Text(
+                          'Kapasitas Maksimal: ${matchedSchool.maxTeachers} Guru',
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      benefits.tagline,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        height: 1.4,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    SizedBox(height: 8.h),
+                    ...benefits.features.map(
+                      (feature) => Padding(
+                        padding: EdgeInsets.only(bottom: 4.h),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 15.sp,
+                              color: themeColor,
+                            ),
+                            SizedBox(width: 6.w),
+                            Expanded(
+                              child: Text(
+                                feature,
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  height: 1.35,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         actionsPadding: EdgeInsets.zero,
         actions: [
@@ -1094,8 +1109,8 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                   final displayName = updatedSchool.name.trim().isNotEmpty
                       ? updatedSchool.name
                       : (authProvider.activeSchoolName.trim().isNotEmpty
-                          ? authProvider.activeSchoolName
-                          : 'Sekolah');
+                            ? authProvider.activeSchoolName
+                            : 'Sekolah');
                   AppHelper.showSnackBar(
                     context,
                     'Selamat! Paket ${updatedSchool.plan.toUpperCase()} untuk $displayName berhasil diaktifkan.',
@@ -1270,7 +1285,8 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     // penuh sekolah selesai dimuat (sekali saja agar ketikan admin aman).
     final tpSchool = school;
     final hasFullSchool = authProvider.activeSchool != null;
-    final isSchoolChanged = tpSchool != null && tpSchool.id != _teachingPlaceSchoolId;
+    final isSchoolChanged =
+        tpSchool != null && tpSchool.id != _teachingPlaceSchoolId;
     if (tpSchool != null &&
         (isSchoolChanged || (hasFullSchool && !_syncedFromFullSchool))) {
       _teachingPlaceSchoolId = tpSchool.id;
@@ -1416,6 +1432,15 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
     bool isLoading,
     String? activeSchoolId,
   ) {
+    final planKey = isUltra
+        ? 'ultra'
+        : (isEnterprise ? 'enterprise' : (isPro ? 'pro' : 'free'));
+    final benefits = planBenefitsFor(planKey);
+    final accentColor = isUltra
+        ? const Color(0xFF1E40AF)
+        : (isEnterprise
+              ? const Color(0xFF2563EB)
+              : (isPro ? const Color(0xFFB45309) : const Color(0xFF64748B)));
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
@@ -1483,11 +1508,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                               ),
                             ),
                             Text(
-                              isUltra
-                                  ? 'ULTRA PLAN'
-                                  : (isEnterprise
-                                        ? 'ENTERPRISE'
-                                        : (isPro ? 'PRO PLAN' : 'FREE PLAN')),
+                              benefits.label,
                               style: GoogleFonts.hankenGrotesk(
                                 fontSize: 18.sp,
                                 fontWeight: FontWeight.w900,
@@ -1677,6 +1698,68 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                 ),
               ),
             ),
+            SizedBox(height: 16.h),
+
+            // Keunggulan paket aktif (disamakan dengan web panel)
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Keunggulan Paket',
+                    style: GoogleFonts.hankenGrotesk(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    benefits.tagline,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      height: 1.4,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                  ...benefits.features.map(
+                    (feature) => Padding(
+                      padding: EdgeInsets.only(bottom: 6.h),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 15.sp,
+                            color: accentColor,
+                          ),
+                          SizedBox(width: 8.w),
+                          Expanded(
+                            child: Text(
+                              feature,
+                              style: TextStyle(
+                                fontSize: 12.5.sp,
+                                height: 1.35,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             SizedBox(height: 18.h),
 
             // Action Buttons: Ganti Kode & Kelola Langganan
@@ -1824,9 +1907,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                       )
                     : const Icon(Icons.key_rounded),
                 label: Text(
-                  _isSavingTeachingPlace
-                      ? 'Menyimpan...'
-                      : 'Simpan',
+                  _isSavingTeachingPlace ? 'Menyimpan...' : 'Simpan',
                   style: GoogleFonts.hankenGrotesk(fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -1895,14 +1976,12 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
   Widget _buildSchoolLogoField(String? currentLogoUrl) {
     final trimmedCurrent = currentLogoUrl?.trim();
     final hasCurrentUrl = trimmedCurrent != null && trimmedCurrent.isNotEmpty;
-    final hasLogo = _pendingLogoBytes != null || (!_removeSchoolLogo && hasCurrentUrl);
+    final hasLogo =
+        _pendingLogoBytes != null || (!_removeSchoolLogo && hasCurrentUrl);
 
     Widget preview;
     if (_pendingLogoBytes != null) {
-      preview = Image.memory(
-        _pendingLogoBytes!,
-        fit: BoxFit.contain,
-      );
+      preview = Image.memory(_pendingLogoBytes!, fit: BoxFit.contain);
     } else if (!_removeSchoolLogo && hasCurrentUrl) {
       preview = Image.network(
         trimmedCurrent,
@@ -1993,10 +2072,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      child: Text(
-                        'Hapus',
-                        style: TextStyle(fontSize: 12.5.sp),
-                      ),
+                      child: Text('Hapus', style: TextStyle(fontSize: 12.5.sp)),
                     ),
                 ],
               ),
@@ -2322,7 +2398,8 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       {
         'code': 'WITA',
         'label': 'WITA',
-        'desc': 'Waktu Indonesia Tengah (Sulawesi, Bali, NTB, NTT, Kalsel, Kaltim, Kaltara)',
+        'desc':
+            'Waktu Indonesia Tengah (Sulawesi, Bali, NTB, NTT, Kalsel, Kaltim, Kaltara)',
       },
       {
         'code': 'WIT',
@@ -2336,10 +2413,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18.r),
-        side: BorderSide(
-          color: Colors.grey.withValues(alpha: 0.25),
-          width: 1,
-        ),
+        side: BorderSide(color: Colors.grey.withValues(alpha: 0.25), width: 1),
       ),
       child: Padding(
         padding: EdgeInsets.all(18.w),
@@ -2400,7 +2474,10 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                     },
                     borderRadius: BorderRadius.circular(12.r),
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 14.w,
+                        vertical: 12.h,
+                      ),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? const Color(0xFF2563EB).withValues(alpha: 0.08)
@@ -2409,7 +2486,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                         border: Border.all(
                           color: isSelected
                               ? const Color(0xFF2563EB)
-                              : Theme.of(context).dividerColor.withValues(alpha: 0.3),
+                              : Theme.of(
+                                  context,
+                                ).dividerColor.withValues(alpha: 0.3),
                           width: isSelected ? 1.5 : 1,
                         ),
                       ),
@@ -2421,7 +2500,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                 : Icons.radio_button_off_rounded,
                             color: isSelected
                                 ? const Color(0xFF2563EB)
-                                : Theme.of(context).colorScheme.onSurfaceVariant,
+                                : Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                             size: 20.r,
                           ),
                           SizedBox(width: 12.w),
@@ -2433,10 +2514,14 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                   label,
                                   style: GoogleFonts.hankenGrotesk(
                                     fontSize: 13.5.sp,
-                                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
                                     color: isSelected
                                         ? const Color(0xFF2563EB)
-                                        : Theme.of(context).colorScheme.onSurface,
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
                                   ),
                                 ),
                                 SizedBox(height: 2.h),
@@ -2444,7 +2529,9 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                                   desc,
                                   style: TextStyle(
                                     fontSize: 11.sp,
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -2609,9 +2696,7 @@ class _AdminSettingsScreenState extends State<AdminSettingsScreen> {
                         )
                       : const Icon(Icons.save_rounded),
                   label: Text(
-                    _isSavingSupervisor
-                        ? 'Menyimpan...'
-                        : 'Simpan',
+                    _isSavingSupervisor ? 'Menyimpan...' : 'Simpan',
                     style: GoogleFonts.hankenGrotesk(
                       fontWeight: FontWeight.bold,
                     ),
