@@ -922,30 +922,10 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
               ),
 
               // Branding App Logo
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Image.asset(
-                    'assets/logoApp.png',
-                    height: 30.h,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => Image.asset(
-                      'assets/LogoJr.png',
-                      height: 30.h,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    'Jurnal Mengajar',
-                    style: GoogleFonts.hankenGrotesk(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Theme.of(context).colorScheme.onSurface,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ],
+              Image.asset(
+                'assets/logo_jurnal_mengajar.png',
+                height: 40.h,
+                fit: BoxFit.contain,
               ),
 
               // Avatar Illustration / Profile Picture in Soft Blue Circle Container
