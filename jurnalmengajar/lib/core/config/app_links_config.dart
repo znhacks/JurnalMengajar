@@ -5,7 +5,7 @@ class AppLinksConfig {
   static const String webAppBaseUrl = 'https://aplikasi.jurnalmengajar.com';
 
   /// Package name Android (sesuai `applicationId` di `android/app/build.gradle.kts`).
-  static const String androidPackageName = 'com.jurnalmengajar.app';
+  static const String androidPackageName = 'com.jurnalmengajar.android';
 
   /// URL halaman aplikasi di Google Play Store sebagai fallback ketika aplikasi
   /// belum terpasang atau perlu pembaruan.

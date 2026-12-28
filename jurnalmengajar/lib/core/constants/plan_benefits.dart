@@ -18,11 +18,11 @@ const Map<String, PlanBenefits> kPlanBenefits = {
     tagline:
         'Paket gratis untuk sekolah kecil yang baru memulai digitalisasi jurnal mengajar.',
     features: [
-      '1 sekolah terdaftar',
       'Hingga 30 guru',
-      '1 admin sekolah',
-      'Jurnal mengajar, presensi & monitoring kelas',
-      'Kode aktivasi paket Gratis',
+      'Dashboard web: 1 kode aktivasi sekolah (paket Gratis)',
+      'Aplikasi (mobile & web): jurnal mengajar, presensi, jadwal, data guru/siswa/kelas & mode offline',
+      'Approval jurnal, monitoring kelas, statistik guru, cuti, surat peringatan & hari libur',
+      'Ekspor PDF & Excel dari aplikasi + QR validasi dokumen',
     ],
   ),
   'pro': PlanBenefits(
@@ -30,12 +30,12 @@ const Map<String, PlanBenefits> kPlanBenefits = {
     tagline:
         'Paket terbaik untuk sekolah menengah dengan dukungan multi-sekolah dan ekspor data jurnal.',
     features: [
-      'Hingga 2 sekolah',
       'Hingga 50 guru',
-      '2 admin sekolah',
-      'Jurnal mengajar, presensi & monitoring kelas',
-      'Ekspor data jurnal (CSV/Excel)',
-      'Kode aktivasi Gratis & Pro',
+      'Dashboard web: hingga 2 kode aktivasi sekolah (Gratis & Pro)',
+      'Aplikasi (mobile & web): jurnal mengajar, presensi, jadwal, data guru/siswa/kelas & mode offline',
+      'Approval jurnal, monitoring kelas, statistik guru, cuti, surat peringatan & hari libur',
+      'Ekspor PDF & Excel dari aplikasi + QR validasi dokumen',
+      'Dashboard web: ekspor data jurnal CSV/Excel',
     ],
   ),
   'ultra': PlanBenefits(
@@ -43,12 +43,12 @@ const Map<String, PlanBenefits> kPlanBenefits = {
     tagline:
         'Solusi lengkap untuk grup sekolah dengan kapasitas guru besar dan kontrol multi-sekolah.',
     features: [
-      'Hingga 10 sekolah',
       'Hingga 150 guru',
-      '10 admin sekolah',
-      'Jurnal mengajar, presensi & monitoring kelas',
-      'Ekspor data jurnal (CSV/Excel)',
-      'Kode aktivasi tanpa batas',
+      'Dashboard web: hingga 10 kode aktivasi sekolah (Gratis, Pro & Ultra)',
+      'Aplikasi (mobile & web): jurnal mengajar, presensi, jadwal, data guru/siswa/kelas & mode offline',
+      'Approval jurnal, monitoring kelas, statistik guru, cuti, surat peringatan & hari libur',
+      'Ekspor PDF & Excel dari aplikasi + QR validasi dokumen',
+      'Dashboard web: ekspor data jurnal CSV/Excel',
     ],
   ),
   'enterprise': PlanBenefits(
@@ -56,12 +56,12 @@ const Map<String, PlanBenefits> kPlanBenefits = {
     tagline:
         'Solusi khusus untuk jaringan sekolah besar dengan kapasitas dan lisensi yang dapat disesuaikan.',
     features: [
-      'Sekolah tanpa batas',
-      'Kapasitas guru kustom',
-      'Admin sekolah tanpa batas',
-      'Jurnal mengajar, presensi & monitoring kelas',
-      'Ekspor data jurnal lengkap (CSV/Excel)',
-      'Kode aktivasi kustom & lisensi khusus',
+      'Kapasitas guru kustom (default 999 guru)',
+      'Dashboard web: kode aktivasi tanpa batas (Gratis, Pro, Ultra & Enterprise) & lisensi khusus',
+      'Aplikasi (mobile & web): jurnal mengajar, presensi, jadwal, data guru/siswa/kelas & mode offline',
+      'Approval jurnal, monitoring kelas, statistik guru, cuti, surat peringatan & hari libur',
+      'Ekspor PDF & Excel dari aplikasi + QR validasi dokumen',
+      'Dashboard web: ekspor data jurnal CSV/Excel',
     ],
   ),
 };

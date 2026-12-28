@@ -36,6 +36,35 @@
     },
     {
       "client_info": {
+        "mobilesdk_app_id": "1:491982982413:android:61e1491b7ada864509b444",
+        "android_client_info": {
+          "package_name": "com.jurnalmengajar.android"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "491982982413-ginbo8224dmedv3au31klfihk2iok1fa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDdKbpO6vLwpPZcZqBCGZbfTorZuMBB6qo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "491982982413-ginbo8224dmedv3au31klfihk2iok1fa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:491982982413:android:aed291c75097c07c09b444",
         "android_client_info": {
           "package_name": "com.jurnalmengajar.app"

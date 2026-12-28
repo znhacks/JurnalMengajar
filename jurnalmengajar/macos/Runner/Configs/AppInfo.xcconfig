@@ -8,7 +8,7 @@
 PRODUCT_NAME = jurnalmengajar
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.jurnalmengajar
+PRODUCT_BUNDLE_IDENTIFIER = com.jurnalmengajar.android
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
