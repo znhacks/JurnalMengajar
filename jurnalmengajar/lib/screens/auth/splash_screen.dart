@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/app_logo.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -98,9 +99,7 @@ class _SplashScreenState extends State<SplashScreen>
               );
             },
             child: Image.asset(
-              isDark
-                  ? 'assets/logoJurnalMengajarLogin.png'
-                  : 'assets/LogoJr.png',
+              isDark ? AppLogoAssets.white : AppLogoAssets.dark,
               width: logoWidth,
               cacheWidth:
                   (logoWidth * MediaQuery.devicePixelRatioOf(context)).round(),

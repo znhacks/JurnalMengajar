@@ -20,7 +20,7 @@ void main() {
     expect(scaffold.backgroundColor, const Color(0xFFF8FAFC));
     expect(
       (provider.imageProvider as AssetImage).assetName,
-      'assets/LogoJr.png',
+      'assets/logo-jurnal-mengajar-teks.png',
     );
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -44,7 +44,7 @@ void main() {
     expect(scaffold.backgroundColor, const Color(0xFF0F172A));
     expect(
       (provider.imageProvider as AssetImage).assetName,
-      'assets/logoJurnalMengajarLogin.png',
+      'assets/logo-jurnal-mengajar-teks-light.png',
     );
 
     await tester.pumpWidget(const SizedBox.shrink());

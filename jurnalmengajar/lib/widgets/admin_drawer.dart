@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/theme_provider.dart';
+import 'app_logo.dart';
 import 'role_badge.dart';
 import 'school_switcher_modal.dart';
 
@@ -242,11 +243,7 @@ class _AdminDrawerPanelState extends State<AdminDrawerPanel> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Image.asset(
-                'assets/LogoJr.png',
-                height: 34.h,
-                fit: BoxFit.contain,
-              ),
+              AppLogo(height: 34.h),
               RoleBadge(role: authProvider.activeRole),
             ],
           ),

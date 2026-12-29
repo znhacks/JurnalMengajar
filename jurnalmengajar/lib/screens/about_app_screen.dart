@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/admin_drawer.dart';
+import '../widgets/app_logo.dart';
 import '../widgets/guru_drawer.dart';
 import '../widgets/app_scaffold.dart';
 
@@ -51,11 +52,7 @@ class AboutAppScreen extends StatelessWidget {
                 children: [
                   // Logo
                   Center(
-                    child: Image.asset(
-                      'assets/logoAboutApp.png',
-                      width: 200.w,
-                      fit: BoxFit.contain,
-                    ),
+                    child: AppLogo(width: 200.w),
                   ),
                   SizedBox(height: 12.h),
 

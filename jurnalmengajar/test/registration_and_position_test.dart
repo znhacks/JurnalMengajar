@@ -363,7 +363,7 @@ void main() {
       expect(find.text('Guru Mekatronika'), findsOneWidget);
     });
 
-    testWidgets('Jabatan selector is hidden until school is verified, showing verification notice', (tester) async {
+    testWidgets('Only school code input and verify button are shown before school is verified', (tester) async {
       tester.view.physicalSize = const Size(800, 1200);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -396,13 +396,17 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Verify that the prompt notice is visible
+      // Hanya input kode sekolah dan tombol verifikasi yang tampil.
       expect(
-        find.text('Masukkan dan verifikasi Kode Sekolah di atas terlebih dahulu untuk menampilkan pilihan jabatan / mata pelajaran sekolah.'),
+        find.widgetWithText(TextFormField, 'Masukkan Kode Sekolah tempat mengajar...'),
         findsOneWidget,
       );
+      expect(find.text('Verifikasi'), findsOneWidget);
 
-      // Verify that the interactive Jabatan field is NOT displayed
+      // Field data diri/jabatan belum ditampilkan sebelum kode cocok.
+      expect(find.text('FOTO PROFIL'), findsNothing);
+      expect(find.text('NAMA LENGKAP'), findsNothing);
+      expect(find.text('JABATAN'), findsNothing);
       expect(
         find.widgetWithText(TextFormField, 'Ketuk untuk memilih jabatan / guru mapel...'),
         findsNothing,
@@ -454,10 +458,10 @@ void main() {
       await tester.enterText(schoolCodeField, 'SMKN4Malang');
       await tester.pumpAndSettle();
 
-      // Ketuk tombol verifikasi (centang biru)
-      final checkmarkBtn = find.widgetWithIcon(IconButton, Icons.check_circle);
-      expect(checkmarkBtn, findsOneWidget);
-      await tester.tap(checkmarkBtn);
+      // Ketuk tombol verifikasi
+      final verifyButton = find.text('Verifikasi');
+      expect(verifyButton, findsOneWidget);
+      await tester.tap(verifyButton);
       await tester.pumpAndSettle();
 
       // Harus tampil error bahwa sekolah tidak ditemukan karena kodenya tidak sesuai JM Panel (tampil di banner error dan snackbar)
@@ -513,15 +517,19 @@ void main() {
       await tester.enterText(schoolCodeField, 'SMKN1Malang');
       await tester.pumpAndSettle();
 
-      // Ketuk centang biru
-      final checkmarkBtn = find.widgetWithIcon(IconButton, Icons.check_circle);
-      await tester.tap(checkmarkBtn);
+      // Ketuk tombol verifikasi
+      await tester.tap(find.text('Verifikasi'));
       await tester.pumpAndSettle();
 
       // Menampilkan nama sekolah terverifikasi
       expect(find.text('Terverifikasi: SMKN 1 Malang'), findsOneWidget);
 
-      // Kolom jabatan terbuka
+      // Foto profil tampil di atas input nama, lalu field jabatan terbuka
+      expect(find.text('FOTO PROFIL'), findsOneWidget);
+      expect(find.text('NAMA LENGKAP'), findsOneWidget);
+      final photoY = tester.getTopLeft(find.text('FOTO PROFIL')).dy;
+      final nameY = tester.getTopLeft(find.text('NAMA LENGKAP')).dy;
+      expect(photoY, lessThan(nameY));
       expect(
         find.widgetWithText(TextFormField, 'Ketuk untuk memilih jabatan / guru mapel...'),
         findsOneWidget,

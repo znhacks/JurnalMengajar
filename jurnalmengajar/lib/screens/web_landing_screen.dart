@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/config/app_links_config.dart';
+import '../widgets/app_logo.dart';
 
 /// Landing page khusus versi Web (`kIsWeb`).
 /// Mengikuti arah desain `DESIGN.md`: rapi, tenang, akademik, dan fokus pada
@@ -61,25 +62,7 @@ class WebLandingScreen extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            padding: isDark
-                                ? const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  )
-                                : EdgeInsets.zero,
-                            decoration: isDark
-                                ? BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(10),
-                                  )
-                                : null,
-                            child: Image.asset(
-                              'assets/logo_jurnal_mengajar.png',
-                              height: 30,
-                              fit: BoxFit.contain,
-                            ),
-                          ),
+                          const AppLogo(height: 30),
                           const Spacer(),
                           TextButton(
                             onPressed: () => context.go('/register'),

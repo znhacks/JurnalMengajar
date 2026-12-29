@@ -12,6 +12,7 @@ import '../../providers/journal_provider.dart';
 import '../../providers/holiday_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/admin_drawer.dart';
+import '../../widgets/app_logo.dart';
 import '../../core/utils/helper.dart';
 import '../../models/schedule_model.dart';
 import '../../models/journal_model.dart';
@@ -1027,11 +1028,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             },
           ),
         ),
-        Image.asset(
-          'assets/logo_jurnal_mengajar.png',
-          height: 40.h,
-          fit: BoxFit.contain,
-        ),
+        AppLogo(height: 40.h),
         InkWell(
           onTap: () => context.push('/admin/profile'),
           borderRadius: BorderRadius.circular(50.r),

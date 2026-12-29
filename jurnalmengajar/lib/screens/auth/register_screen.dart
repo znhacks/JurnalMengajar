@@ -12,6 +12,7 @@ import '../../models/school_model.dart';
 import '../../repositories/supabase_auth_repository.dart';
 import '../../core/utils/helper.dart';
 import '../../core/utils/image_crop_helper.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/wave_clipper.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -92,6 +93,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _resolvedSchoolId;
   String? _detectedPlan;
   String? _schoolErrorMessage;
+  bool _isResolvingSchool = false;
+
+  bool get _isSchoolVerified =>
+      _selectedSchools.isNotEmpty || _detectedPlan != null;
 
   @override
   void initState() {
@@ -293,6 +298,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
   }
 
+  void _selectRegisterType(String type) {
+    if (_registerType == type) return;
+    setState(() {
+      _registerType = type;
+      _selectedSchools.clear();
+      _resolvedSchoolId = null;
+      _detectedPlan = null;
+      _schoolNameController.clear();
+      _positionController.clear();
+      _schoolErrorMessage = null;
+    });
+  }
+
   Future<void> _handleRegister() async {
     if (_formKey.currentState!.validate()) {
       final isTeacherRegister = _registerType == 'guru';
@@ -434,6 +452,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final isLoading = context.watch<AuthProvider>().isLoading;
     final masterProvider = context.watch<MasterDataProvider>();
 
+    void handleEnter() {
+      if (_schoolCodeFocusNode.hasFocus) {
+        if (!_isSchoolVerified && !_isResolvingSchool) {
+          _resolveSchoolCode(_schoolCodeController.text.trim(), masterProvider);
+        }
+        return;
+      }
+      if (isLoading) return;
+      if (_step == 0) {
+        _goToAccountStep();
+      } else {
+        _handleRegister();
+      }
+    }
+
     // Langkah akun: tombol back sistem kembali ke langkah data diri
     // (tetap di halaman register, tidak kembali ke tampilan awal).
     // Langkah data diri: back sistem berjalan normal (ke halaman login).
@@ -492,10 +525,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Image.asset(
-                                    'assets/logoJurnalMengajarLogin.png',
+                                  AppLogo(
+                                    onDark: true,
                                     height: kIsWeb ? 40 : 52.h,
-                                    fit: BoxFit.contain,
                                   ),
                                 ],
                               ),
@@ -572,93 +604,199 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           bindings: {
                             const SingleActivator(
                               LogicalKeyboardKey.enter,
-                            ): () {
-                              if (_schoolCodeFocusNode.hasFocus) {
-                                _resolveSchoolCode(
-                                  _schoolCodeController.text.trim(),
-                                  masterProvider,
-                                  showSnackBar: true,
-                                );
-                                FocusScope.of(
-                                  context,
-                                ).requestFocus(_fullNameFocusNode);
-                              } else {
-                                if (!isLoading) {
-                                  if (_step == 0) {
-                                    _goToAccountStep();
-                                  } else {
-                                    _handleRegister();
-                                  }
-                                }
-                              }
-                            },
+                            ): handleEnter,
                             const SingleActivator(
                               LogicalKeyboardKey.numpadEnter,
-                            ): () {
-                              if (_schoolCodeFocusNode.hasFocus) {
-                                _resolveSchoolCode(
-                                  _schoolCodeController.text.trim(),
-                                  masterProvider,
-                                  showSnackBar: true,
-                                );
-                                FocusScope.of(
-                                  context,
-                                ).requestFocus(_fullNameFocusNode);
-                              } else {
-                                if (!isLoading) {
-                                  if (_step == 0) {
-                                    _goToAccountStep();
-                                  } else {
-                                    _handleRegister();
-                                  }
-                                }
-                              }
-                            },
+                            ): handleEnter,
                           },
                           child: Form(
                             key: _formKey,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                // Penanda langkah: 1 = data diri (tanpa email/
-                                // password), 2 = akun (email & password).
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 12.w,
-                                    vertical: 8.h,
+                                // Verifikasi Kode Sekolah: satu-satunya input di awal.
+                                _buildFieldLabel('KODE SEKOLAH'),
+                                TextFormField(
+                                  controller: _schoolCodeController,
+                                  focusNode: _schoolCodeFocusNode,
+                                  textInputAction: TextInputAction.done,
+                                  style: TextStyle(
+                                    fontSize: kIsWeb ? 14.5 : 15.sp,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFEFF6FF),
-                                    borderRadius: BorderRadius.circular(12.r),
+                                  decoration: _getInputDecoration(
+                                    hintText:
+                                        'Masukkan Kode Sekolah tempat mengajar...',
+                                    prefixIcon: Icons.key_rounded,
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        _step == 0
-                                            ? Icons.person_add_alt_rounded
-                                            : Icons.lock_outline_rounded,
-                                        size: 16.r,
-                                        color: const Color.fromARGB(
-                                            255, 37, 99, 235),
-                                      ),
-                                      SizedBox(width: 8.w),
-                                      Expanded(
-                                        child: Text(
-                                          _step == 0
-                                              ? 'Langkah 1 dari 2: Data Diri (tanpa email & password)'
-                                              : 'Langkah 2 dari 2: Akun (email & password)',
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.bold,
-                                            color: const Color.fromARGB(
-                                                255, 30, 64, 175),
+                                  onChanged: (_) {
+                                    if (_isSchoolVerified ||
+                                        _schoolErrorMessage != null) {
+                                      setState(() {
+                                        _selectedSchools.clear();
+                                        _resolvedSchoolId = null;
+                                        _detectedPlan = null;
+                                        _schoolErrorMessage = null;
+                                        _positionController.clear();
+                                      });
+                                    }
+                                  },
+                                  onFieldSubmitted: (_) {
+                                    if (!_isSchoolVerified &&
+                                        !_isResolvingSchool) {
+                                      _resolveSchoolCode(
+                                        _schoolCodeController.text.trim(),
+                                        masterProvider,
+                                      );
+                                    }
+                                  },
+                                  validator: (value) {
+                                    if (_isSchoolVerified) return null;
+                                    if (value == null ||
+                                        value.trim().isEmpty) {
+                                      return 'Kode sekolah tidak boleh kosong';
+                                    }
+                                    return _schoolErrorMessage;
+                                  },
+                                ),
+                                if (!_isSchoolVerified) ...[
+                                  SizedBox(height: 12.h),
+                                  ElevatedButton.icon(
+                                    onPressed: _isResolvingSchool
+                                        ? null
+                                        : () => _resolveSchoolCode(
+                                              _schoolCodeController.text
+                                                  .trim(),
+                                              masterProvider,
+                                            ),
+                                    icon: _isResolvingSchool
+                                        ? SizedBox(
+                                            width: 18.w,
+                                            height: 18.w,
+                                            child:
+                                                const CircularProgressIndicator(
+                                                  strokeWidth: 2.5,
+                                                  valueColor:
+                                                      AlwaysStoppedAnimation<
+                                                        Color
+                                                      >(Colors.white),
+                                                ),
+                                          )
+                                        : Icon(
+                                            Icons.verified_rounded,
+                                            size: 18.sp,
                                           ),
+                                    label: Text(
+                                      _isResolvingSchool
+                                          ? 'Memverifikasi...'
+                                          : 'Verifikasi',
+                                      style: TextStyle(
+                                        fontSize: kIsWeb ? 15 : 16.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color.fromARGB(
+                                        255,
+                                        37,
+                                        99,
+                                        235,
+                                      ),
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: kIsWeb ? 10 : 13.h,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          16.r,
                                         ),
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                ),
-                                SizedBox(height: 16.h),
+                                ],
+                                if (_schoolErrorMessage != null) ...[
+                                  SizedBox(height: 10.h),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 14.w,
+                                      vertical: 8.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFEF2F2),
+                                      borderRadius: BorderRadius.circular(
+                                        12.r,
+                                      ),
+                                      border: Border.all(
+                                        color: const Color(0xFFFCA5A5),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.cancel_rounded,
+                                          color: Color(0xFFB91C1C),
+                                          size: 18,
+                                        ),
+                                        SizedBox(width: 8.w),
+                                        Expanded(
+                                          child: Text(
+                                            _schoolErrorMessage!,
+                                            style: TextStyle(
+                                              fontSize: 12.sp,
+                                              fontWeight: FontWeight.w600,
+                                              color: const Color(0xFFB91C1C),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                if (_isSchoolVerified) ...[
+                                  SizedBox(height: 8.h),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 14.w,
+                                      vertical: 8.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF0FDF4),
+                                      borderRadius: BorderRadius.circular(12.r),
+                                      border: Border.all(
+                                        color: const Color(0xFF86EFAC),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.check_circle_rounded,
+                                          color: Color(0xFF166534),
+                                          size: 18,
+                                        ),
+                                        SizedBox(width: 8.w),
+                                        Expanded(
+                                          child: Text(
+                                            _selectedSchools.isNotEmpty &&
+                                                    _selectedSchools.first
+                                                            .trim()
+                                                            .toLowerCase() !=
+                                                        'sekolah'
+                                                ? 'Terverifikasi: ${_selectedSchools.join(', ')}'
+                                                : 'Kode terverifikasi',
+                                            style: TextStyle(
+                                              fontSize: 12.sp,
+                                              fontWeight: FontWeight.bold,
+                                              color: const Color(0xFF166534),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  SizedBox(height: 20.h),
                                 // Toggle Switch Opsi Pendaftaran (Guru vs Admin Sekolah)
                                 _buildFieldLabel('TIPE PENDAFTARAN'),
                                 Container(
@@ -679,10 +817,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         child: MouseRegion(
                                           cursor: SystemMouseCursors.click,
                                           child: GestureDetector(
-                                            onTap: () => setState(() {
-                                              _registerType = 'guru';
-                                              _schoolErrorMessage = null;
-                                            }),
+                                            onTap: () =>
+                                                _selectRegisterType('guru'),
                                           child: AnimatedContainer(
                                             duration: const Duration(
                                               milliseconds: 200,
@@ -748,10 +884,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       child: MouseRegion(
                                         cursor: SystemMouseCursors.click,
                                         child: GestureDetector(
-                                          onTap: () => setState(() {
-                                            _registerType = 'admin';
-                                            _schoolErrorMessage = null;
-                                          }),
+                                          onTap: () =>
+                                              _selectRegisterType('admin'),
                                           child: AnimatedContainer(
                                             duration: const Duration(
                                               milliseconds: 200,
@@ -830,7 +964,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ),
                                 ),
                                 SizedBox(height: 20.h),
-
+                                  if (_registerType == 'admin') ...[
+                                    _buildFieldLabel(
+                                      'NAMA SEKOLAH YANG DIKELOLA',
+                                    ),
+                                    _buildTextField(
+                                      controller: _schoolNameController,
+                                      focusNode: _schoolNameFocusNode,
+                                      nextFocusNode: _fullNameFocusNode,
+                                      hintText:
+                                          'Contoh: SMK Negeri 11 Malang',
+                                      icon: Icons.domain_rounded,
+                                      validator: (value) {
+                                        if (value == null ||
+                                            value.trim().isEmpty) {
+                                          return 'Nama sekolah tidak boleh kosong';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                    SizedBox(height: 16.h),
+                                  ],
+                                  _buildFieldLabel('FOTO PROFIL'),
                                 // Profile image picker
                                 Center(
                                   child: Stack(
@@ -882,494 +1037,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   ],
                                   ),
                                 ),
-                                SizedBox(height: 24.h),
-
-                                // Sekolah Tempat Mengajar / Mengelola (Wajib)
-                                if (_registerType == 'admin') ...[
-                                  _buildFieldLabel(
-                                    'NAMA SEKOLAH YANG DIKELOLA',
-                                  ),
-                                  _buildTextField(
-                                    controller: _schoolNameController,
-                                    focusNode: _schoolNameFocusNode,
-                                    nextFocusNode: _schoolCodeFocusNode,
-                                    hintText: 'Contoh: SMK Negeri 11 Malang',
-                                    icon: Icons.domain_rounded,
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.trim().isEmpty) {
-                                        return 'Nama sekolah tidak boleh kosong';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  SizedBox(height: 16.h),
-                                  _buildFieldLabel(
-                                    'KODE PAKET / AKTIVASI DARI JM-PANEL',
-                                  ),
-                                  TextFormField(
-                                    controller: _schoolCodeController,
-                                    focusNode: _schoolCodeFocusNode,
-                                    style: TextStyle(
-                                      fontSize: kIsWeb ? 14.5 : 15.sp,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurface,
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: 'Contoh : kode aktivasi',
-                                      hintStyle: TextStyle(
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? const Color(0xFF64748B)
-                                            : Colors.grey[400],
-                                        fontSize: kIsWeb ? 14 : 14.5.sp,
-                                        fontWeight: FontWeight.normal,
-                                      ),
-                                      prefixIcon: Icon(
-                                        Icons.key_rounded,
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? const Color(0xFF60A5FA)
-                                            : const Color.fromARGB(
-                                                255,
-                                                37,
-                                                99,
-                                                235,
-                                              ),
-                                      ),
-                                      suffixIcon: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (_schoolCodeController
-                                                  .text
-                                                  .isNotEmpty ||
-                                              _selectedSchools.isNotEmpty)
-                                            IconButton(
-                                              icon: const Icon(
-                                                Icons.clear_rounded,
-                                                color: Colors.grey,
-                                              ),
-                                              onPressed: () {
-                                                setState(() {
-                                                  _schoolCodeController.clear();
-                                                  _selectedSchools.clear();
-                                                  _detectedPlan = null;
-                                                });
-                                              },
-                                            ),
-                                          IconButton(
-                                            icon: Icon(
-                                              Icons.check_circle,
-                                              color:
-                                                  Theme.of(
-                                                        context,
-                                                      ).brightness ==
-                                                      Brightness.dark
-                                                  ? const Color(0xFF60A5FA)
-                                                  : const Color.fromARGB(
-                                                      255,
-                                                      37,
-                                                      99,
-                                                      235,
-                                                    ),
-                                            ),
-                                            onPressed: () {
-                                              _resolveSchoolCode(
-                                                _schoolCodeController.text
-                                                    .trim(),
-                                                masterProvider,
-                                              );
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                      filled: true,
-                                      fillColor:
-                                          Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .surfaceContainerHighest
-                                          : const Color(
-                                              0xFFEFF6FF,
-                                            ).withValues(alpha: 0.5),
-                                      contentPadding: EdgeInsets.symmetric(
-                                        horizontal: 14.w,
-                                        vertical: kIsWeb ? 10 : 12.h,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: BorderSide(
-                                          color:
-                                              Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? const Color(0xFF60A5FA)
-                                              : const Color.fromARGB(
-                                                  255,
-                                                  37,
-                                                  99,
-                                                  235,
-                                                ),
-                                          width: 2,
-                                        ),
-                                      ),
-                                      errorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFFEF4444),
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      focusedErrorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFFEF4444),
-                                          width: 2,
-                                        ),
-                                      ),
-                                    ),
-                                    onChanged: (val) {
-                                      if (_detectedPlan != null) {
-                                        setState(() {
-                                          _detectedPlan = null;
-                                        });
-                                      }
-                                    },
-                                    onFieldSubmitted: (val) {
-                                      _resolveSchoolCode(
-                                        val.trim(),
-                                        masterProvider,
-                                        showSnackBar: true,
-                                      );
-                                      FocusScope.of(
-                                        context,
-                                      ).requestFocus(_fullNameFocusNode);
-                                    },
-                                    validator: (value) {
-                                      if (value == null ||
-                                          value.trim().isEmpty) {
-                                        return 'Kode aktivasi / paket tidak boleh kosong';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  if (_detectedPlan != null ||
-                                      _selectedSchools.isNotEmpty) ...[
-                                    SizedBox(height: 8.h),
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 14.w,
-                                        vertical: 8.h,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF0FDF4),
-                                        borderRadius: BorderRadius.circular(
-                                          12.r,
-                                        ),
-                                        border: Border.all(
-                                          color: const Color(0xFF86EFAC),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.check_circle_rounded,
-                                            color: Color(0xFF166534),
-                                            size: 18,
-                                          ),
-                                          SizedBox(width: 8.w),
-                                          Expanded(
-                                            child: Text(
-                                              'Paket Terverifikasi: ${_detectedPlan ?? 'AKTIF'}',
-                                              style: TextStyle(
-                                                fontSize: 12.sp,
-                                                fontWeight: FontWeight.bold,
-                                                color: const Color(0xFF166534),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ] else ...[
-                                  _buildFieldLabel(
-                                    'SEKOLAH TEMPAT MENGAJAR (KODE SEKOLAH / UUID)',
-                                  ),
-                                  TextFormField(
-                                    controller: _schoolCodeController,
-                                    focusNode: _schoolCodeFocusNode,
-                                    style: TextStyle(
-                                      fontSize: kIsWeb ? 14.5 : 15.sp,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurface,
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText:
-                                          'Masukkan Kode Sekolah tempat mengajar...',
-                                      hintStyle: TextStyle(
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? const Color(0xFF64748B)
-                                            : Colors.grey[400],
-                                        fontSize: kIsWeb ? 14 : 14.5.sp,
-                                        fontWeight: FontWeight.normal,
-                                      ),
-                                      prefixIcon: Icon(
-                                        Icons.key_rounded,
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? const Color(0xFF60A5FA)
-                                            : const Color.fromARGB(
-                                                255,
-                                                37,
-                                                99,
-                                                235,
-                                              ),
-                                      ),
-                                      suffixIcon: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (_schoolCodeController
-                                                  .text
-                                                  .isNotEmpty ||
-                                              _selectedSchools.isNotEmpty ||
-                                              _schoolErrorMessage != null)
-                                            IconButton(
-                                              icon: const Icon(
-                                                Icons.clear_rounded,
-                                                color: Colors.grey,
-                                              ),
-                                              onPressed: () {
-                                                setState(() {
-                                                  _schoolCodeController.clear();
-                                                  _selectedSchools.clear();
-                                                  _resolvedSchoolId = null;
-                                                  _schoolErrorMessage = null;
-                                                  _positionController.clear();
-                                                });
-                                              },
-                                            ),
-                                          IconButton(
-                                            icon: Icon(
-                                              Icons.check_circle,
-                                              color:
-                                                  Theme.of(
-                                                        context,
-                                                      ).brightness ==
-                                                      Brightness.dark
-                                                  ? const Color(0xFF60A5FA)
-                                                  : const Color.fromARGB(
-                                                      255,
-                                                      37,
-                                                      99,
-                                                      235,
-                                                    ),
-                                            ),
-                                            onPressed: () {
-                                              _resolveSchoolCode(
-                                                _schoolCodeController.text
-                                                    .trim(),
-                                                masterProvider,
-                                              );
-                                            },
-                                          ),
-                                        ],
-                                      ),
-                                      filled: true,
-                                      fillColor:
-                                          Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Theme.of(context)
-                                                .colorScheme
-                                                .surfaceContainerHighest
-                                          : const Color(
-                                              0xFFEFF6FF,
-                                            ).withValues(alpha: 0.5),
-                                      contentPadding: EdgeInsets.symmetric(
-                                        horizontal: 14.w,
-                                        vertical: kIsWeb ? 10 : 12.h,
-                                      ),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: BorderSide.none,
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: BorderSide(
-                                          color:
-                                              Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? const Color(0xFF60A5FA)
-                                              : const Color.fromARGB(
-                                                  255,
-                                                  37,
-                                                  99,
-                                                  235,
-                                                ),
-                                          width: 2,
-                                        ),
-                                      ),
-                                      errorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFFEF4444),
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      focusedErrorBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFFEF4444),
-                                          width: 2,
-                                        ),
-                                      ),
-                                    ),
-                                    onChanged: (val) {
-                                      if (_selectedSchools.isNotEmpty ||
-                                          _schoolErrorMessage != null) {
-                                        setState(() {
-                                          _selectedSchools.clear();
-                                          _resolvedSchoolId = null;
-                                          _schoolErrorMessage = null;
-                                          _positionController.clear();
-                                        });
-                                      }
-                                    },
-                                    onFieldSubmitted: (val) {
-                                      _resolveSchoolCode(
-                                        val.trim(),
-                                        masterProvider,
-                                        showSnackBar: true,
-                                      );
-                                      FocusScope.of(
-                                        context,
-                                      ).requestFocus(_fullNameFocusNode);
-                                    },
-                                    validator: (value) {
-                                      if (_selectedSchools.isEmpty) {
-                                        if (_schoolErrorMessage != null) {
-                                          return _schoolErrorMessage;
-                                        }
-                                        return 'Tekan tombol centang biru untuk verifikasi Kode Sekolah';
-                                      }
-                                      return null;
-                                    },
-                                  ),
-                                  if (_selectedSchools.isNotEmpty) ...[
-                                    SizedBox(height: 8.h),
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 14.w,
-                                        vertical: 8.h,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF0FDF4),
-                                        borderRadius: BorderRadius.circular(
-                                          12.r,
-                                        ),
-                                        border: Border.all(
-                                          color: const Color(0xFF86EFAC),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.check_circle_rounded,
-                                            color: Color(0xFF166534),
-                                            size: 18,
-                                          ),
-                                          SizedBox(width: 8.w),
-                                          Expanded(
-                                            child: Text(
-                                              'Terverifikasi: ${_selectedSchools.join(', ')}',
-                                              style: TextStyle(
-                                                fontSize: 12.sp,
-                                                fontWeight: FontWeight.bold,
-                                                color: const Color(0xFF166534),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ] else if (_schoolErrorMessage != null) ...[
-                                    SizedBox(height: 8.h),
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 14.w,
-                                        vertical: 8.h,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFEF2F2),
-                                        borderRadius: BorderRadius.circular(
-                                          12.r,
-                                        ),
-                                        border: Border.all(
-                                          color: const Color(0xFFFCA5A5),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.cancel_rounded,
-                                            color: Color(0xFFB91C1C),
-                                            size: 18,
-                                          ),
-                                          SizedBox(width: 8.w),
-                                          Expanded(
-                                            child: Text(
-                                              _schoolErrorMessage!,
-                                              style: TextStyle(
-                                                fontSize: 12.sp,
-                                                fontWeight: FontWeight.w600,
-                                                color: const Color(0xFFB91C1C),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ],
                                 SizedBox(height: 16.h),
 
                                 // Nama Lengkap
@@ -1410,7 +1077,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 // Jabatan (khusus guru)
                                 if (_registerType == 'guru') ...[
                                   _buildFieldLabel('JABATAN'),
-                                  if (_selectedSchools.isNotEmpty) ...[
                                     MouseRegion(
                                       cursor: SystemMouseCursors.click,
                                       child: GestureDetector(
@@ -1424,8 +1090,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                           if (effectiveSchoolId != null &&
                                               effectiveSchoolId.isNotEmpty) {
                                             final fetched = await masterProvider
-                                                .subjectRepository
-                                                .getAll(effectiveSchoolId);
+                                                .getRegistrationSubjects(
+                                                  effectiveSchoolId,
+                                                );
                                             if (fetched.isNotEmpty) {
                                               subjectNames = fetched
                                                   .where((s) => s.isActive)
@@ -1492,64 +1159,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       ),
                                     ),
                                   ),
-                                ] else ...[
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 14.w,
-                                        vertical: 12.h,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color:
-                                            Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? Theme.of(context)
-                                                  .colorScheme
-                                                  .surfaceContainerHighest
-                                                  .withValues(alpha: 0.5)
-                                            : const Color(0xFFF1F5F9),
-                                        borderRadius: BorderRadius.circular(
-                                          16.r,
-                                        ),
-                                        border: Border.all(
-                                          color:
-                                              Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? const Color(0xFF334155)
-                                              : const Color(0xFFCBD5E1),
-                                        ),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(
-                                            Icons.info_outline_rounded,
-                                            size: 18.sp,
-                                            color:
-                                                Theme.of(context).brightness ==
-                                                    Brightness.dark
-                                                ? const Color(0xFF94A3B8)
-                                                : const Color(0xFF64748B),
-                                          ),
-                                          SizedBox(width: 10.w),
-                                          Expanded(
-                                            child: Text(
-                                              'Masukkan dan verifikasi Kode Sekolah di atas terlebih dahulu untuk menampilkan pilihan jabatan / mata pelajaran sekolah.',
-                                              style: TextStyle(
-                                                fontSize: 12.sp,
-                                                color:
-                                                    Theme.of(
-                                                          context,
-                                                        ).brightness ==
-                                                        Brightness.dark
-                                                    ? const Color(0xFF94A3B8)
-                                                    : const Color(0xFF64748B),
-                                                height: 1.3,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
                                   SizedBox(height: 16.h),
                                 ],
 
@@ -1837,6 +1446,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       ),
                                     ),
                                   ),
+                                ],
                                 ],
                                 SizedBox(height: 24.h),
 
@@ -2248,10 +1858,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
     MasterDataProvider masterProvider, {
     bool showSnackBar = true,
   }) async {
-    if (inputCode.trim().isEmpty) return;
-
     final cleanCode = inputCode.trim();
+    if (cleanCode.isEmpty) {
+      setState(() {
+        _schoolErrorMessage = 'Kode sekolah tidak boleh kosong';
+      });
+      if (showSnackBar && mounted) {
+        AppHelper.showSnackBar(
+          context,
+          'Masukkan Kode Sekolah terlebih dahulu.',
+          isError: true,
+        );
+      }
+      return;
+    }
+    if (_isResolvingSchool) return;
+    setState(() {
+      _isResolvingSchool = true;
+      _schoolErrorMessage = null;
+    });
+    try {
+      await _performSchoolVerification(
+        cleanCode,
+        masterProvider,
+        showSnackBar: showSnackBar,
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isResolvingSchool = false;
+        });
+      }
+    }
+  }
 
+  Future<void> _performSchoolVerification(
+    String cleanCode,
+    MasterDataProvider masterProvider, {
+    bool showSnackBar = true,
+  }) async {
     try {
       final remoteMatched = await masterProvider.validateActivationCode(
         cleanCode,
@@ -2273,7 +1918,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
           return;
         }
 
-        if (_registerType == 'admin') {
+        // Guru: HANYA jika memiliki nama sekolah riil (bukan dummy voucher tanpa nama)
+        final isRealSchool =
+            remoteMatched.name.trim().isNotEmpty &&
+            remoteMatched.name.trim().toLowerCase() != 'sekolah';
+        // Kode paket/aktivasi tanpa nama sekolah otomatis menjadi pendaftaran admin.
+        final isPlanVoucher =
+            remoteMatched.name.trim().isEmpty && !isRealSchool;
+        if (_registerType == 'admin' || isPlanVoucher) {
           if (_schoolNameController.text.trim().isEmpty &&
               remoteMatched.name.isNotEmpty &&
               remoteMatched.name != 'Sekolah') {
@@ -2286,6 +1938,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ? remoteMatched.name
                     : 'Sekolah');
           setState(() {
+            _registerType = 'admin';
             _selectedSchools.clear();
             _selectedSchools.add(effectiveSchoolName);
             _resolvedSchoolId = remoteMatched.id.isNotEmpty
@@ -2293,37 +1946,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 : null;
             _detectedPlan =
                 '${remoteMatched.plan.toUpperCase()} PLAN (${remoteMatched.maxTeachers} Guru)';
+            _schoolErrorMessage = null;
           });
           if (showSnackBar && mounted) {
-            AppHelper.showSnackBar(
-              context,
-              'Kode terverifikasi! Paket: ${remoteMatched.plan.toUpperCase()}',
-            );
+            AppHelper.showSnackBar(context, 'Kode terverifikasi!');
           }
           return;
-        } else {
-          // Guru: HANYA jika memiliki nama sekolah riil (bukan dummy voucher tanpa nama)
-          final isRealSchool =
-              remoteMatched.name.trim().isNotEmpty &&
-              remoteMatched.name.trim().toLowerCase() != 'sekolah';
-          if (isRealSchool) {
-            final schoolName = remoteMatched.name.trim();
-            setState(() {
-              _selectedSchools.clear();
-              _selectedSchools.add(schoolName);
-              _resolvedSchoolId = remoteMatched.id;
-              _detectedPlan = null;
-              _schoolErrorMessage = null;
-              _positionController.clear();
-            });
-            if (remoteMatched.id.isNotEmpty) {
-              masterProvider.loadAllData(remoteMatched.id);
-            }
-            if (showSnackBar && mounted) {
-              AppHelper.showSnackBar(context, 'Sekolah ditemukan: $schoolName');
-            }
-            return;
+        } else if (isRealSchool) {
+          final schoolName = remoteMatched.name.trim();
+          setState(() {
+            _selectedSchools.clear();
+            _selectedSchools.add(schoolName);
+            _resolvedSchoolId = remoteMatched.id;
+            _detectedPlan = null;
+            _schoolErrorMessage = null;
+            _positionController.clear();
+          });
+          if (remoteMatched.id.isNotEmpty) {
+            masterProvider.loadAllData(remoteMatched.id);
           }
+          if (showSnackBar && mounted) {
+            AppHelper.showSnackBar(context, 'Sekolah ditemukan: $schoolName');
+          }
+          return;
         }
       }
     } catch (e) {

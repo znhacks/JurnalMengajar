@@ -709,6 +709,16 @@ class MasterDataProvider with ChangeNotifier {
     }
   }
 
+  Future<List<SubjectModel>> getRegistrationSubjects(String schoolId) async {
+    final repo = subjectRepository;
+    if (repo is RegistrationSubjectRepository) {
+      return (repo as RegistrationSubjectRepository).getForRegistration(
+        schoolId,
+      );
+    }
+    return repo.getAll(schoolId);
+  }
+
   // Schools (plan).
   Future<SchoolModel?> validateActivationCode(String code) async {
     if (schoolRepository != null) {

@@ -69,6 +69,7 @@ Alasan: gerak dipakai untuk umpan balik dan orientasi, bukan untuk mengisi halam
 ## Motif Identitas
 
 - Gelombang biru solid pada header autentikasi (`WaveClipper`) adalah satu-satunya gestur dekoratif besar.
+- Logo memakai dua varian: logo gelap (`logo-jurnal-mengajar-teks.png`) di latar terang dan logo putih (`logo-jurnal-mengajar-teks-light.png`) di latar gelap atau wave biru. Komponen `AppLogo` memilih varian mengikuti tema.
 - Bahasa visual lainnya: bidang putih, garis tipis, dan blok biru solid.
 - Tidak menambah blob, grid, noise, atau glow baru.
 

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../core/utils/helper.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/wave_clipper.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -217,10 +218,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Image.asset(
-                                    'assets/logoJurnalMengajarLogin.png',
+                                  AppLogo(
+                                    onDark: true,
                                     height: kIsWeb ? 40 : 52.h,
-                                    fit: BoxFit.contain,
                                   ),
                                 ],
                               ),
@@ -289,16 +289,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),
-                              SizedBox(height: 6.h),
-                              Text(
-                                'Silakan masuk ke akun Anda',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: kIsWeb ? 14 : 14.5.sp,
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              SizedBox(height: kIsWeb ? 14 : 24.h),
+                              SizedBox(height: kIsWeb ? 18 : 24.h),
 
                               // Email Input
                               Text(

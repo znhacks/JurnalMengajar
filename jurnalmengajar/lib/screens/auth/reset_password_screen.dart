@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../core/utils/helper.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/wave_clipper.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
@@ -150,21 +151,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Container(
-                                    padding: EdgeInsets.all(11.w),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.2,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      isRecoveryMode
-                                          ? Icons.lock_reset_rounded
-                                          : Icons.email_outlined,
-                                      size: 34.sp,
-                                      color: Colors.white,
-                                    ),
+                                  AppLogo(
+                                    onDark: true,
+                                    height: kIsWeb ? 40 : 52.h,
                                   ),
                                 ],
                               ),

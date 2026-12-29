@@ -8,6 +8,7 @@ import '../../providers/theme_provider.dart';
 import '../../models/school_model.dart';
 import '../../core/utils/helper.dart';
 import '../../core/utils/image_crop_helper.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/wave_clipper.dart';
 
 /// Data hasil isian form sederhana (tanpa email & password).
@@ -569,10 +570,9 @@ class _SimpleRegisterScreenState extends State<SimpleRegisterScreen> {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Image.asset(
-                                    'assets/logoJurnalMengajarLogin.png',
+                                  AppLogo(
+                                    onDark: true,
                                     height: kIsWeb ? 40 : 52.h,
-                                    fit: BoxFit.contain,
                                   ),
                                 ],
                               ),
@@ -890,9 +890,7 @@ class _SimpleRegisterScreenState extends State<SimpleRegisterScreen> {
                                   ),
                                   SizedBox(height: 16.h),
                                 ],
-                                _buildFieldLabel(_registerType == 'admin'
-                                    ? 'KODE PAKET / AKTIVASI DARI JM-PANEL'
-                                    : 'SEKOLAH TEMPAT MENGAJAR (KODE SEKOLAH)'),
+                                _buildFieldLabel('KODE SEKOLAH'),
                                 TextFormField(
                                   controller: _schoolCodeController,
                                   focusNode: _schoolCodeFocusNode,
@@ -903,9 +901,8 @@ class _SimpleRegisterScreenState extends State<SimpleRegisterScreen> {
                                         .onSurface,
                                   ),
                                   decoration: InputDecoration(
-                                    hintText: _registerType == 'admin'
-                                        ? 'Contoh : kode aktivasi'
-                                        : 'Masukkan Kode Sekolah tempat mengajar...',
+                                    hintText:
+                                        'Masukkan Kode Sekolah tempat mengajar...',
                                     hintStyle: TextStyle(
                                       color: Theme.of(context).brightness ==
                                               Brightness.dark
@@ -1162,10 +1159,10 @@ class _SimpleRegisterScreenState extends State<SimpleRegisterScreen> {
                                       try {
                                         if (effectiveSchoolId != null &&
                                             effectiveSchoolId.isNotEmpty) {
-                                          final fetched =
-                                              await masterProvider
-                                                  .subjectRepository
-                                                  .getAll(effectiveSchoolId);
+                                          final fetched = await masterProvider
+                                              .getRegistrationSubjects(
+                                                effectiveSchoolId,
+                                              );
                                           if (fetched.isNotEmpty) {
                                             subjectNames = fetched
                                                 .where((s) => s.isActive)

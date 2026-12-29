@@ -22,6 +22,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/warning_letter_provider.dart';
 import '../../core/services/connectivity_service.dart';
 import '../../widgets/animated_widgets.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/profile_photo_view.dart';
 import '../../widgets/role_badge.dart';
 import '../../widgets/school_switcher_modal.dart';
@@ -922,11 +923,7 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
               ),
 
               // Branding App Logo
-              Image.asset(
-                'assets/logo_jurnal_mengajar.png',
-                height: 40.h,
-                fit: BoxFit.contain,
-              ),
+              AppLogo(height: 40.h),
 
               // Avatar Illustration / Profile Picture in Soft Blue Circle Container
               InkWell(

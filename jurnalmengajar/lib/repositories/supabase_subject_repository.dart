@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 import '../models/subject_model.dart';
@@ -8,10 +9,41 @@ import 'subject_repository.dart';
 
 const _uuid = Uuid();
 
-class SupabaseSubjectRepository implements SubjectRepository {
+class SupabaseSubjectRepository
+    implements SubjectRepository, RegistrationSubjectRepository {
   final SupabaseClient _supabase;
 
   SupabaseSubjectRepository(this._supabase);
+
+  @override
+  Future<List<SubjectModel>> getForRegistration(String schoolId) async {
+    final cleanSchoolId = AppHelper.parseSingleCleanSchoolId(schoolId);
+    if (cleanSchoolId == null || cleanSchoolId.isEmpty) return [];
+    try {
+      final response = await _supabase.rpc(
+        'get_school_subjects_for_registration',
+        params: {'p_school_id': cleanSchoolId},
+      );
+      final subjects = <SubjectModel>[];
+      final cacheable = <Map<String, dynamic>>[];
+      for (final item in (response as List)) {
+        final map = item is Map<String, dynamic>
+            ? item
+            : Map<String, dynamic>.from(item as Map);
+        final subject = SubjectModel.fromJson(map);
+        if (!subject.isActive) continue;
+        subjects.add(subject);
+        cacheable.add(map);
+      }
+      if (cacheable.isNotEmpty) {
+        CacheService().save('subjects_$cleanSchoolId', cacheable);
+      }
+      if (subjects.isNotEmpty) return subjects;
+    } catch (e) {
+      debugPrint('[SubjectRepository] RPC mapel pendaftaran gagal: $e');
+    }
+    return getAll(cleanSchoolId);
+  }
 
   @override
   Future<List<SubjectModel>> getAll([String? schoolId]) async {
